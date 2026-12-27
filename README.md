@@ -1,5 +1,7 @@
 # VibeSound Mini API
 
+**Documentation site:** https://vibecatgirl.github.io/vibesound-mini/
+
 Self-contained, ad-free FastAPI backend for multi-source music search, streaming, lyrics, and Pro subscriptions (crypto & fiat).
 
 YouTube / `yt-dlp` / `ytmusicapi` are disabled.
