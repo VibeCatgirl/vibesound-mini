@@ -1,7 +1,7 @@
 [project]
 name = "vibesound-mini"
-version = "3.0.0"
-description = "Self-contained ad-free music search and streaming API with crypto/fiat subscriptions"
+version = "4.0.0"
+description = "Self-contained free, ad-free multi-source music search and streaming API"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Эли Кэт" }]

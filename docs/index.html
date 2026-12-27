@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>VibeSound Mini API — Документация</title>
-  <meta name="description" content="Полная документация VibeSound Mini API: поиск и стриминг музыки из 7 источников, тексты песен, подписки Pro (CryptoBot, NOWPayments, Stripe, YooKassa)." />
+  <meta name="description" content="Бесплатный публичный музыкальный API без рекламы и оплат: https://vibesound.duckdns.org/mini" />
   <style>
     :root {
       --bg: #0b0e14;
@@ -16,7 +16,6 @@
       --accent: #7c5cff;
       --accent-2: #3dd9b5;
       --warn: #f5b942;
-      --danger: #ff6b7a;
       --code-bg: #090c12;
       --radius: 10px;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -68,15 +67,9 @@
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       display: inline-block;
     }
-    .version {
-      color: var(--muted);
-      font-size: 12px;
-      margin-bottom: 20px;
-    }
+    .version { color: var(--muted); font-size: 12px; margin-bottom: 20px; }
 
-    .nav-group {
-      margin-bottom: 18px;
-    }
+    .nav-group { margin-bottom: 18px; }
     .nav-title {
       font-size: 11px;
       letter-spacing: 0.08em;
@@ -100,36 +93,35 @@
       text-decoration: none;
     }
 
-    main {
-      max-width: 920px;
-      padding: 40px 44px 80px;
-    }
+    main { max-width: 920px; padding: 40px 44px 80px; }
 
-    h1 {
-      font-size: 32px;
-      margin: 0 0 10px;
-      letter-spacing: -0.02em;
-    }
+    h1 { font-size: 32px; margin: 0 0 10px; letter-spacing: -0.02em; }
     h2 {
       font-size: 22px;
       margin: 44px 0 14px;
       padding-bottom: 8px;
       border-bottom: 1px solid var(--border);
     }
-    h3 {
-      font-size: 16px;
-      margin: 22px 0 8px;
-      color: #fff;
-    }
+    h3 { font-size: 16px; margin: 22px 0 8px; color: #fff; }
     p { margin: 0 0 14px; color: var(--text); }
-    .lead { color: var(--muted); font-size: 16px; margin-bottom: 22px; }
+    .lead { color: var(--muted); font-size: 16px; margin-bottom: 20px; }
 
-    .badges {
+    .public-url {
       display: flex;
+      align-items: center;
+      gap: 10px;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 24px;
+      background: var(--surface);
+      border: 1px solid rgba(61, 217, 181, 0.35);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 22px;
+      font-family: var(--mono);
+      font-size: 14px;
     }
+    .public-url span { color: var(--muted); font-family: var(--sans); font-size: 13px; }
+
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
     .badge {
       display: inline-flex;
       align-items: center;
@@ -160,10 +152,7 @@
     .card h4 { margin: 0 0 6px; font-size: 15px; }
     .card p { margin: 0; font-size: 13.5px; color: var(--muted); }
 
-    .code-wrap {
-      position: relative;
-      margin: 10px 0 18px;
-    }
+    .code-wrap { position: relative; margin: 10px 0 18px; }
     pre {
       margin: 0;
       background: var(--code-bg);
@@ -184,10 +173,7 @@
       border-radius: 5px;
       color: #dbe4f2;
     }
-    pre code {
-      background: none;
-      padding: 0;
-    }
+    pre code { background: none; padding: 0; }
     .copy-btn {
       position: absolute;
       top: 8px;
@@ -243,30 +229,20 @@
       font-weight: 700;
       padding: 2px 8px;
       border-radius: 5px;
+      background: rgba(61, 217, 181, 0.14);
+      color: var(--accent-2);
     }
-    .method.get { background: rgba(61, 217, 181, 0.14); color: var(--accent-2); }
-    .method.post { background: rgba(124, 92, 255, 0.18); color: #b9a6ff; }
     .path { font-family: var(--mono); font-size: 14px; font-weight: 600; }
-    .tag {
-      font-size: 11px;
-      padding: 2px 7px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-    .tag.pro { color: var(--warn); border-color: rgba(245, 185, 66, 0.4); }
-    .tag.admin { color: var(--danger); border-color: rgba(255, 107, 122, 0.4); }
 
     .callout {
       background: var(--surface);
-      border-left: 3px solid var(--accent);
+      border-left: 3px solid var(--warn);
       border-radius: 0 var(--radius) var(--radius) 0;
       padding: 12px 16px;
       margin: 14px 0 20px;
       font-size: 14px;
       color: var(--muted);
     }
-    .callout.warn { border-left-color: var(--warn); }
 
     footer {
       margin-top: 60px;
@@ -293,29 +269,23 @@
   <div class="layout">
     <aside>
       <div class="brand"><span class="brand-dot"></span>VibeSound Mini</div>
-      <div class="version">v3.0.0 · FastAPI · Python 3.10+</div>
+      <div class="version">v4.0.0 · FastAPI · Free &amp; Open</div>
       <nav id="toc">
         <div class="nav-group">
           <div class="nav-title">Начало</div>
           <a href="#overview">Обзор</a>
-          <a href="#quickstart">Быстрый старт</a>
-          <a href="#docker">Docker</a>
-          <a href="#env">Переменные окружения</a>
+          <a href="#examples">Примеры запросов</a>
+          <a href="#sources">Источники</a>
         </div>
         <div class="nav-group">
-          <div class="nav-title">Музыка</div>
-          <a href="#sources">Источники</a>
-          <a href="#endpoints-music">Эндпоинты музыки</a>
+          <div class="nav-title">API</div>
+          <a href="#endpoints">Эндпоинты</a>
           <a href="#ranking">Ранжирование и кэш</a>
         </div>
         <div class="nav-group">
-          <div class="nav-title">Оплата и подписка</div>
-          <a href="#payments">Провайдеры оплаты</a>
-          <a href="#endpoints-payments">Эндпоинты оплаты</a>
-          <a href="#webhooks">Верификация вебхуков</a>
-        </div>
-        <div class="nav-group">
-          <div class="nav-title">Проект</div>
+          <div class="nav-title">Запуск</div>
+          <a href="#selfhost">Локально и Docker</a>
+          <a href="#env">Переменные окружения</a>
           <a href="#architecture">Структура файлов</a>
           <a href="#testing">Тесты и линтинг</a>
           <a href="#license">Лицензия</a>
@@ -327,15 +297,19 @@
       <section id="overview">
         <h1>VibeSound Mini API</h1>
         <p class="lead">
-          Самодостаточный FastAPI-бэкенд без рекламы для поиска и стриминга музыки из 7 источников,
-          получения текстов песен, обогащения обложек и подписок Pro с оплатой в крипте и фиате.
+          Бесплатный самодостаточный FastAPI для поиска и стриминга музыки из 7 источников,
+          текстов песен и обложек. Без рекламы, без оплат и без базы данных.
         </p>
+        <div class="public-url">
+          <span>Публичный API:</span>
+          <a href="https://vibesound.duckdns.org/mini/health">https://vibesound.duckdns.org/mini</a>
+        </div>
         <div class="badges">
-          <span class="badge ok">Zero ads</span>
+          <span class="badge ok">100% Free</span>
+          <span class="badge ok">No Ads · No Payments</span>
           <span class="badge accent">YouTube disabled</span>
           <span class="badge ok">7 music sources</span>
-          <span class="badge">SQLite WAL</span>
-          <span class="badge">CryptoBot · NOWPayments · Stripe · YooKassa</span>
+          <span class="badge">Zero DB</span>
           <span class="badge">MIT License</span>
         </div>
 
@@ -348,79 +322,59 @@
             <h4>Тексты и обложки</h4>
             <p>Тексты берутся из LRCLIB с фолбэком на Lyrics.ovh. Обложки — из Deezer / iTunes с SVG fallback.</p>
           </div>
-          <div class="card">
-            <h4>Подписки Pro</h4>
-            <p>Доступ к <code>/api/download</code> открывается после подтверждённого вебхука оплаты (иначе <code>402</code>).</p>
-          </div>
-          <div class="card">
-            <h4>Безопасные вебхуки</h4>
-            <p>Проверка подписи HMAC-SHA256 / HMAC-SHA512 или перепроверка через API провайдера + идемпотентность.</p>
-          </div>
         </div>
       </section>
 
-      <section id="quickstart">
-        <h2>Быстрый старт</h2>
+      <section id="examples">
+        <h2>Примеры запросов</h2>
+        <h3>curl</h3>
         <div class="code-wrap">
-          <button class="copy-btn" data-copy="git clone https://github.com/VibeCatgirl/vibesound-mini.git
-cd vibesound-mini
-pip install -r requirements.txt
-cp .env.example .env
-python main.py">Copy</button>
-          <pre><code>git clone https://github.com/VibeCatgirl/vibesound-mini.git
-cd vibesound-mini
-pip install -r requirements.txt
-cp .env.example .env
-python main.py</code></pre>
+          <button class="copy-btn" data-copy="curl 'https://vibesound.duckdns.org/mini/health'
+curl 'https://vibesound.duckdns.org/mini/api/search?q=queen&limit=10'
+curl 'https://vibesound.duckdns.org/mini/api/lyrics?artist=Queen&title=Bohemian%20Rhapsody'
+curl 'https://vibesound.duckdns.org/mini/api/home'">Copy</button>
+          <pre><code>curl "https://vibesound.duckdns.org/mini/health"
+curl "https://vibesound.duckdns.org/mini/api/search?q=queen&amp;limit=10"
+curl "https://vibesound.duckdns.org/mini/api/lyrics?artist=Queen&amp;title=Bohemian%20Rhapsody"
+curl "https://vibesound.duckdns.org/mini/api/home"</code></pre>
         </div>
-        <p>По умолчанию сервер стартует на <code>http://0.0.0.0:8000</code>. Интерактивный Swagger UI доступен на <code>/docs</code>, проверка здоровья — на <code>/health</code>.</p>
-      </section>
 
-      <section id="docker">
-        <h2>Запуск в Docker</h2>
+        <h3>Python (httpx)</h3>
         <div class="code-wrap">
-          <button class="copy-btn" data-copy="docker build -t vibesound-mini:latest .
-docker run -d --name vibesound-mini --restart unless-stopped \
-  -p 127.0.0.1:8010:8000 --env-file .env vibesound-mini:latest">Copy</button>
-          <pre><code>docker build -t vibesound-mini:latest .
-docker run -d --name vibesound-mini --restart unless-stopped \
-  -p 127.0.0.1:8010:8000 --env-file .env vibesound-mini:latest</code></pre>
-        </div>
-      </section>
+          <button class="copy-btn" data-copy="import httpx
 
-      <section id="env">
-        <h2>Переменные окружения</h2>
-        <table>
-          <thead>
-            <tr><th>Переменная</th><th>По умолчанию</th><th>Назначение</th></tr>
-          </thead>
-          <tbody>
-            <tr><td><code>PORT</code></td><td><code>8000</code></td><td>Порт HTTP-сервера.</td></tr>
-            <tr><td><code>DATABASE_PATH</code></td><td><code>./vibesound.db</code></td><td>Путь к файлу SQLite (создаётся автоматически).</td></tr>
-            <tr><td><code>PUBLIC_BASE_URL</code></td><td><code>http://localhost:8000</code></td><td>Публичный URL сервера для redirect/webhook ссылок.</td></tr>
-            <tr><td><code>CORS_ORIGINS</code></td><td><code>*</code></td><td>Список разрешённых origin через запятую.</td></tr>
-            <tr><td><code>ADMIN_API_KEY</code></td><td>пусто</td><td>Ключ для заголовка <code>X-Admin-Key</code> (без него админ-роуты отдают <code>503</code>).</td></tr>
-            <tr><td><code>PRO_MONTHLY_PRICE_CENTS</code></td><td><code>499</code></td><td>Цена подписки Pro в минимальных единицах (центы/копейки).</td></tr>
-            <tr><td><code>PRO_MONTHLY_DAYS</code></td><td><code>30</code></td><td>Срок действия одной оплаты подписки Pro в днях.</td></tr>
-            <tr><td><code>CRYPTOBOT_API_TOKEN</code></td><td>пусто</td><td>Токен приложения из <code>@CryptoBot</code> (Crypto Pay API).</td></tr>
-            <tr><td><code>CRYPTOBOT_ASSET</code></td><td><code>USDT</code></td><td>Валюта инвойса CryptoBot (<code>USDT</code>, <code>TON</code>, <code>BTC</code> и др.).</td></tr>
-            <tr><td><code>CRYPTOBOT_TESTNET</code></td><td><code>false</code></td><td>Использовать testnet API <code>testnet-pay.crypt.bot</code>.</td></tr>
-            <tr><td><code>NOWPAYMENTS_API_KEY</code></td><td>пусто</td><td>API-ключ NOWPayments.</td></tr>
-            <tr><td><code>NOWPAYMENTS_IPN_SECRET</code></td><td>пусто</td><td>Секрет для проверки IPN-подписи HMAC-SHA512.</td></tr>
-            <tr><td><code>NOWPAYMENTS_CURRENCY</code></td><td><code>usd</code></td><td>Базовая валюта цены в инвойсе NOWPayments.</td></tr>
-            <tr><td><code>STRIPE_SECRET_KEY</code></td><td>пусто</td><td>Секретный ключ Stripe (<code>sk_...</code>).</td></tr>
-            <tr><td><code>STRIPE_WEBHOOK_SECRET</code></td><td>пусто</td><td>Секрет вебхука Stripe (<code>whsec_...</code>).</td></tr>
-            <tr><td><code>STRIPE_CURRENCY</code></td><td><code>usd</code></td><td>Валюта Checkout-сессии Stripe.</td></tr>
-            <tr><td><code>YOOKASSA_SHOP_ID</code></td><td>пусто</td><td>Идентификатор магазина ЮKassa.</td></tr>
-            <tr><td><code>YOOKASSA_SECRET_KEY</code></td><td>пусто</td><td>Секретный ключ ЮKassa.</td></tr>
-            <tr><td><code>YOOKASSA_CURRENCY</code></td><td><code>RUB</code></td><td>Валюта платежа ЮKassa.</td></tr>
-          </tbody>
-        </table>
+BASE = 'https://vibesound.duckdns.org/mini'
+
+with httpx.Client(base_url=BASE, timeout=15.0) as client:
+    data = client.get('/api/search', params={'q': 'queen', 'limit': 5}).json()
+    for t in data['results']:
+        print(f&quot;{t['artist']} - {t['title']} ({t['source']}) -&gt; {t['stream_url']}&quot;)">Copy</button>
+          <pre><code>import httpx
+
+BASE = "https://vibesound.duckdns.org/mini"
+
+with httpx.Client(base_url=BASE, timeout=15.0) as client:
+    data = client.get("/api/search", params={"q": "queen", "limit": 5}).json()
+    for t in data["results"]:
+        print(f"{t['artist']} - {t['title']} ({t['source']}) -> {t['stream_url']}")</code></pre>
+        </div>
+
+        <h3>JavaScript (fetch)</h3>
+        <div class="code-wrap">
+          <button class="copy-btn" data-copy="const BASE = 'https://vibesound.duckdns.org/mini';
+const res = await fetch(`${BASE}/api/search?q=queen&amp;limit=10`);
+const data = await res.json();
+console.log(data.results);">Copy</button>
+          <pre><code>const BASE = "https://vibesound.duckdns.org/mini";
+const res = await fetch(`${BASE}/api/search?q=queen&amp;limit=10`);
+const data = await res.json();
+console.log(data.results);</code></pre>
+        </div>
       </section>
 
       <section id="sources">
         <h2>Музыкальные источники</h2>
-        <p>YouTube, <code>ytmusicapi</code> и <code>yt-dlp</code> полностью отключены: запросы с <code>source=youtube|yt|ytmusic</code> или YouTube-ссылками возвращают <code>400</code>.</p>
+        <p>YouTube, <code>ytmusicapi</code> и <code>yt-dlp</code> отключены: запросы с <code>source=youtube|yt|ytmusic</code> или YouTube-ссылками возвращают <code>400</code>.</p>
         <table>
           <thead>
             <tr><th>Источник</th><th>Возможности</th><th>Статус проверки</th></tr>
@@ -435,116 +389,90 @@ docker run -d --name vibesound-mini --restart unless-stopped \
             <tr><td><code>muzofond</code></td><td>Поиск, популярное (HTML-парсинг)</td><td><span class="badge warn">403 на VPS</span></td></tr>
           </tbody>
         </table>
-        <div class="callout warn">
-          На некоторых серверных IP <code>muzofond.fm</code> отвечает <code>403 Forbidden</code> из-за защиты от ботов на стороне сайта. Агрегированный поиск и <code>/api/home</code> автоматически продолжают работу с остальными источниками и возвращают ошибку в поле <code>errors</code>.
+        <div class="callout">
+          На некоторых серверных IP <code>muzofond.fm</code> отвечает <code>403 Forbidden</code>. Общий поиск и <code>/api/home</code> продолжают работать с остальными источниками.
         </div>
       </section>
 
-      <section id="endpoints-music">
-        <h2>Эндпоинты музыки и системы</h2>
-
+      <section id="endpoints">
+        <h2>Эндпоинты</h2>
         <div class="endpoint">
-          <div class="endpoint-head"><span class="method get">GET</span><span class="path">/health</span></div>
-          <p>Проверка БД, наличия <code>ADMIN_API_KEY</code>, списка <code>music_sources</code>, флага <code>youtube_enabled: false</code> и статуса настройки платёжных провайдеров.</p>
+          <div class="endpoint-head"><span class="method">GET</span><span class="path">/health</span></div>
+          <p>Статус сервиса, <code>public_url</code>, список <code>music_sources</code> и <code>youtube_enabled: false</code>.</p>
         </div>
-
         <div class="endpoint">
-          <div class="endpoint-head"><span class="method get">GET</span><span class="path">/api/search</span></div>
-          <p>Параметры: <code>q</code> (обязательно), <code>limit</code> (1–50, по умолчанию 20), <code>offset</code> (&ge; 0), <code>source</code> (необязательно — один из 7 источников). При запросах с <code>ost</code>, <code>soundtrack</code>, <code>саундтрек</code>, <code>novel</code>, <code>anime</code> автоматически подключается <code>archive</code>.</p>
+          <div class="endpoint-head"><span class="method">GET</span><span class="path">/api/search</span></div>
+          <p>Параметры: <code>q</code> (обязательно), <code>limit</code> (1–50), <code>offset</code> (&ge; 0), <code>source</code> (необязательно). Для запросов с <code>ost</code>, <code>soundtrack</code>, <code>саундтрек</code>, <code>novel</code>, <code>anime</code> автоматически подключается <code>archive</code>.</p>
         </div>
-
         <div class="endpoint">
-          <div class="endpoint-head"><span class="method get">GET</span><span class="path">/api/playlist</span></div>
+          <div class="endpoint-head"><span class="method">GET</span><span class="path">/api/playlist</span></div>
           <p>Загрузка плейлиста из Audius или JioSaavn по <code>url</code> (или ID) и <code>limit</code> (1–200).</p>
         </div>
-
         <div class="endpoint">
-          <div class="endpoint-head"><span class="method get">GET</span><span class="path">/api/artist</span></div>
+          <div class="endpoint-head"><span class="method">GET</span><span class="path">/api/artist</span></div>
           <p>Профиль и треки артиста из JioSaavn или Audius. Параметры: <code>name</code>, <code>source</code> (опционально).</p>
         </div>
-
         <div class="endpoint">
-          <div class="endpoint-head"><span class="method get">GET</span><span class="path">/api/lyrics</span></div>
-          <p>Получение текста песни по <code>artist</code> и <code>title</code>. Сначала запрашивает <strong>LRCLIB</strong> (включая <code>syncedLyrics</code>), при отсутствии результата — <strong>Lyrics.ovh</strong>.</p>
+          <div class="endpoint-head"><span class="method">GET</span><span class="path">/api/lyrics</span></div>
+          <p>Тексты песен (<code>artist</code>, <code>title</code>): LRCLIB (включая <code>syncedLyrics</code>) с фолбэком на Lyrics.ovh.</p>
         </div>
-
         <div class="endpoint">
-          <div class="endpoint-head"><span class="method get">GET</span><span class="path">/api/stream</span></div>
-          <p>Валидирует и возвращает прямую ссылку на аудиопоток (<code>url</code>). При <code>redirect=true</code> отдаёт <code>302</code> редирект на аудиофайл.</p>
+          <div class="endpoint-head"><span class="method">GET</span><span class="path">/api/stream</span></div>
+          <p>Проверка и выдача прямой ссылки на аудиопоток (<code>url</code>). При <code>redirect=true</code> возвращает <code>302</code> редирект.</p>
         </div>
-
         <div class="endpoint">
-          <div class="endpoint-head"><span class="method get">GET</span><span class="path">/api/download</span><span class="tag pro">Pro</span></div>
-          <p>Требует активную подписку Pro для <code>user_id</code> (query или заголовок <code>X-User-Id</code>), иначе возвращает <code>402 Payment Required</code>.</p>
+          <div class="endpoint-head"><span class="method">GET</span><span class="path">/api/download</span></div>
+          <p>Открытая выдача прямой ссылки для скачивания (<code>url</code>) без подписок и оплат.</p>
         </div>
-
         <div class="endpoint">
-          <div class="endpoint-head"><span class="method get">GET</span><span class="path">/api/home</span></div>
-          <p>Подборка популярных/трендовых треков по основным источникам (с LRU-кэшем).</p>
+          <div class="endpoint-head"><span class="method">GET</span><span class="path">/api/home</span></div>
+          <p>Подборка популярных/трендовых треков по основным источникам.</p>
         </div>
       </section>
 
       <section id="ranking">
         <h2>Ранжирование, дедупликация, обложки и кэш</h2>
-        <p>В <code>music_utils.py</code> реализованы:</p>
         <ul>
-          <li><code>BoundedCache</code> — LRU-кэш в памяти с TTL для поиска (5 мин), плейлистов (10 мин), текстов (1 ч), обложек (1 ч) и главной (5 мин). Пустые и ошибочные ответы не кэшируются.</li>
-          <li><code>calculate_relevance</code> + <code>rank_and_deduplicate</code> — оценка совпадений по артисту, названию и границам слов, удаление дубликатов по нормализованному ключу <code>artist::title</code>.</li>
-          <li><code>enrich_missing_covers</code> — параллельный запрос обложек в Deezer и iTunes; если ничего не найдено, генерируется детерминированный SVG <code>data:image/svg+xml</code>.</li>
+          <li><code>BoundedCache</code> — LRU-кэш в памяти с TTL для поиска (5 мин), плейлистов (10 мин), текстов (1 ч), обложек (1 ч) и главной (5 мин).</li>
+          <li><code>calculate_relevance</code> + <code>rank_and_deduplicate</code> — ранжирование по релевантности и удаление дубликатов по <code>artist::title</code>.</li>
+          <li><code>enrich_missing_covers</code> — параллельный запрос обложек в Deezer и iTunes с SVG fallback.</li>
         </ul>
       </section>
 
-      <section id="payments">
-        <h2>Провайдеры оплаты (подписка Pro)</h2>
-        <p>Если переменные окружения конкретного провайдера не заданы, соответствующие эндпоинты возвращают <code>503 Service Unavailable</code> — никаких фейковых оплат.</p>
-        <table>
-          <thead>
-            <tr><th>Провайдер</th><th>Валюты</th><th>Механизм подтверждения</th></tr>
-          </thead>
-          <tbody>
-            <tr><td><strong>CryptoBot</strong></td><td>USDT, TON, BTC, ETH</td><td><code>crypto-pay-api-signature</code> (HMAC-SHA256, ключ <code>SHA256(token)</code>)</td></tr>
-            <tr><td><strong>NOWPayments</strong></td><td>Криптовалюты</td><td><code>x-nowpayments-sig</code> (HMAC-SHA512 по отсортированному JSON)</td></tr>
-            <tr><td><strong>Stripe</strong></td><td>USD и др.</td><td><code>Stripe-Signature</code> (HMAC-SHA256 + проверка timestamp &le; 300 с)</td></tr>
-            <tr><td><strong>YooKassa v3</strong></td><td>RUB и др.</td><td>Повторный GET-запрос статуса платежа в API ЮKassa</td></tr>
-          </tbody>
-        </table>
-      </section>
-
-      <section id="endpoints-payments">
-        <h2>Эндпоинты оплаты и администрирования</h2>
-        <div class="endpoint">
-          <div class="endpoint-head"><span class="method get">GET</span><span class="path">/api/subscription/status</span></div>
-          <p>Возвращает <code>plan</code> (<code>free</code> / <code>pro</code>), <code>is_active</code>, <code>expires_at</code>, <code>provider</code> для <code>user_id</code>.</p>
-        </div>
-        <div class="endpoint">
-          <div class="endpoint-head"><span class="method post">POST</span><span class="path">/api/payments/{provider}/create</span></div>
-          <p>Тело: <code>{"user_id": "u1", "description": "Pro"}</code>. Доступные провайдеры: <code>cryptobot</code>, <code>nowpayments</code>, <code>yookassa</code>, а для Stripe путь <code>/api/payments/stripe/checkout</code>.</p>
-        </div>
-        <div class="endpoint">
-          <div class="endpoint-head"><span class="method post">POST</span><span class="path">/api/payments/{provider}/webhook</span></div>
-          <p>Обработка уведомления об оплате. Все события записываются в таблицу <code>webhook_events</code> для защиты от повторного начисления (идемпотентность).</p>
-        </div>
-        <div class="endpoint">
-          <div class="endpoint-head"><span class="method get">GET</span><span class="path">/api/revenue</span><span class="tag admin">X-Admin-Key</span></div>
-          <p>Сводка подтверждённой выручки, числа оплат, активных подписчиков и разбивка по провайдерам.</p>
-        </div>
-        <div class="endpoint">
-          <div class="endpoint-head"><span class="method get">GET</span><span class="path">/api/payments</span><span class="tag admin">X-Admin-Key</span></div>
-          <p>Список платежей (опциональный фильтр <code>?user_id=...</code>).</p>
+      <section id="selfhost">
+        <h2>Локальный запуск и Docker</h2>
+        <div class="code-wrap">
+          <button class="copy-btn" data-copy="git clone https://github.com/VibeCatgirl/vibesound-mini.git
+cd vibesound-mini
+pip install -r requirements.txt
+cp .env.example .env
+python main.py">Copy</button>
+          <pre><code>git clone https://github.com/VibeCatgirl/vibesound-mini.git
+cd vibesound-mini
+pip install -r requirements.txt
+cp .env.example .env
+python main.py</code></pre>
         </div>
         <div class="code-wrap">
-          <button class="copy-btn" data-copy="curl -X POST http://127.0.0.1:8000/api/payments/cryptobot/create \
-  -H 'Content-Type: application/json' \
-  -d '{&quot;user_id&quot;: &quot;user_42&quot;}'">Copy</button>
-          <pre><code>curl -X POST http://127.0.0.1:8000/api/payments/cryptobot/create \
-  -H 'Content-Type: application/json' \
-  -d '{"user_id": "user_42"}'</code></pre>
+          <button class="copy-btn" data-copy="docker build -t vibesound-mini:latest .
+docker run -d --name vibesound-mini --restart unless-stopped \
+  -p 127.0.0.1:8010:8000 vibesound-mini:latest">Copy</button>
+          <pre><code>docker build -t vibesound-mini:latest .
+docker run -d --name vibesound-mini --restart unless-stopped \
+  -p 127.0.0.1:8010:8000 vibesound-mini:latest</code></pre>
         </div>
       </section>
 
-      <section id="webhooks">
-        <h2>Верификация вебхуков</h2>
-        <p>Каждый подтверждённый платёж атомарно в одной SQLite-транзакции переводится из <code>pending</code> в <code>paid</code> и продлевает <code>subscriptions.expires_at</code> на <code>PRO_MONTHLY_DAYS</code>. Повторные вебхуки с тем же <code>event_id</code> возвращают <code>{"status": "duplicate"}</code>.</p>
+      <section id="env">
+        <h2>Переменные окружения</h2>
+        <table>
+          <thead><tr><th>Переменная</th><th>По умолчанию</th><th>Назначение</th></tr></thead>
+          <tbody>
+            <tr><td><code>PORT</code></td><td><code>8000</code></td><td>Порт HTTP-сервера.</td></tr>
+            <tr><td><code>PUBLIC_BASE_URL</code></td><td><code>https://vibesound.duckdns.org/mini</code></td><td>Публичный базовый URL API.</td></tr>
+            <tr><td><code>CORS_ORIGINS</code></td><td><code>*</code></td><td>Список разрешённых origin через запятую.</td></tr>
+          </tbody>
+        </table>
       </section>
 
       <section id="architecture">
@@ -555,12 +483,10 @@ docker run -d --name vibesound-mini --restart unless-stopped \
             <tr><td><code>main.py</code></td><td>Точка входа uvicorn.</td></tr>
             <tr><td><code>app.py</code></td><td>FastAPI-приложение и HTTP-маршруты.</td></tr>
             <tr><td><code>config.py</code></td><td>Конфигурация из <code>.env</code> / переменных окружения.</td></tr>
-            <tr><td><code>database.py</code></td><td>SQLite схема и контекст транзакций (WAL mode).</td></tr>
             <tr><td><code>providers.py</code></td><td>Адаптеры JioSaavn, Audius, Muzofond, DriveMusic, Hitmos, Archive.org, CCMixter.</td></tr>
             <tr><td><code>music_service.py</code></td><td>Оркестрация поиска, чартов, плейлистов, артистов и текстов.</td></tr>
             <tr><td><code>music_utils.py</code></td><td>LRU-кэш, ранжирование, дедупликация, обогащение обложек.</td></tr>
-            <tr><td><code>payments.py</code></td><td>Интеграции CryptoBot, NOWPayments, Stripe, YooKassa и подписки Pro.</td></tr>
-            <tr><td><code>tests/test_api.py</code></td><td>Автотесты pytest (13 тестов).</td></tr>
+            <tr><td><code>tests/test_api.py</code></td><td>Автотесты pytest.</td></tr>
           </tbody>
         </table>
       </section>
@@ -581,7 +507,7 @@ ruff check .</code></pre>
       </section>
 
       <footer>
-        VibeSound Mini API v3.0.0 · Автор: Эли Кэт · Документация опубликована на GitHub Pages.
+        VibeSound Mini API v4.0.0 · <a href="https://vibesound.duckdns.org/mini">https://vibesound.duckdns.org/mini</a> · Автор: Эли Кэт
       </footer>
     </main>
   </div>

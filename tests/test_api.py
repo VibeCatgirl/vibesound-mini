@@ -3,12 +3,7 @@
 from __future__ import annotations
 
 import base64
-import hashlib
-import hmac
 import json
-import time
-from pathlib import Path
-from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from Crypto.Cipher import DES
@@ -28,33 +23,15 @@ from providers import (
 )
 
 
-def _make_settings(tmp_path: Path, **overrides: Any) -> Settings:
-    defaults: dict[str, Any] = {
-        "port": 8000,
-        "db_path": str(tmp_path / "test.db"),
-        "admin_api_key": "test-admin-secret",
-        "public_base_url": "https://example.com",
-        "stripe_secret_key": "",
-        "stripe_webhook_secret": "",
-        "stripe_currency": "usd",
-        "yookassa_shop_id": "",
-        "yookassa_secret_key": "",
-        "yookassa_currency": "RUB",
-        "cryptobot_api_token": "",
-        "cryptobot_asset": "USDT",
-        "cryptobot_testnet": False,
-        "nowpayments_api_key": "",
-        "nowpayments_ipn_secret": "",
-        "nowpayments_currency": "usd",
-        "pro_monthly_price_cents": 499,
-        "pro_monthly_days": 30,
-        "cors_origins": ["*"],
-    }
-    defaults.update(overrides)
-    return Settings(**defaults)
+def _make_settings() -> Settings:
+    return Settings(
+        port=8000,
+        public_base_url="https://vibesound.duckdns.org/mini",
+        cors_origins=["*"],
+    )
 
 
-def _make_mock_response(status_code: int, payload: dict[str, Any]) -> MagicMock:
+def _make_mock_response(status_code: int, payload: dict) -> MagicMock:
     resp = MagicMock()
     resp.status_code = status_code
     resp.json.return_value = payload
@@ -62,22 +39,19 @@ def _make_mock_response(status_code: int, payload: dict[str, Any]) -> MagicMock:
     return resp
 
 
-def _sign_stripe_payload(payload: bytes, secret: str, timestamp: int | None = None) -> str:
-    ts = int(time.time()) if timestamp is None else timestamp
-    signed = f"{ts}.".encode() + payload
-    sig = hmac.new(secret.encode("utf-8"), signed, hashlib.sha256).hexdigest()
-    return f"t={ts},v1={sig}"
-
-
-def test_health_root_and_no_ads(tmp_path: Path) -> None:
-    app = create_app(_make_settings(tmp_path))
+def test_health_root_and_removed_monetization() -> None:
+    app = create_app(_make_settings())
     with TestClient(app) as client:
-        assert client.get("/").status_code == 200
+        root = client.get("/")
+        assert root.status_code == 200
+        assert root.json()["public_url"] == "https://vibesound.duckdns.org/mini"
+        assert root.json()["version"] == "4.0.0"
+
         health = client.get("/health")
         assert health.status_code == 200
         body = health.json()
         assert body["status"] == "ok"
-        assert body["database"] == "ok"
+        assert body["public_url"] == "https://vibesound.duckdns.org/mini"
         assert body["youtube_enabled"] is False
         assert body["music_sources"] == [
             "jiosaavn",
@@ -88,295 +62,38 @@ def test_health_root_and_no_ads(tmp_path: Path) -> None:
             "archive",
             "ccmixter",
         ]
-        # Verify ad routes are completely removed
+
+        # Ads and payments must be gone
         assert client.get("/api/ads").status_code == 404
-        assert client.get("/api/ads/networks").status_code == 404
-        assert client.post("/api/ads/order").status_code == 404
+        assert client.get("/api/revenue").status_code == 404
+        assert client.get("/api/payments").status_code == 404
+        assert client.get("/api/subscription/status").status_code == 404
+        assert client.post("/api/payments/cryptobot/create").status_code == 404
+        assert client.post("/api/payments/nowpayments/create").status_code == 404
+        assert client.post("/api/payments/stripe/checkout").status_code == 404
+        assert client.post("/api/payments/yookassa/create").status_code == 404
 
 
-def test_admin_auth_enforcement(tmp_path: Path) -> None:
-    disabled_app = create_app(_make_settings(tmp_path, admin_api_key=""))
-    with TestClient(disabled_app) as client:
-        assert client.get("/api/revenue").status_code == 503
-        assert client.get("/api/payments").status_code == 503
-
-    app = create_app(_make_settings(tmp_path))
+def test_download_is_open_without_payment() -> None:
+    app = create_app(_make_settings())
     with TestClient(app) as client:
-        assert client.get("/api/revenue").status_code == 401
-        assert (
-            client.get("/api/revenue", headers={"X-Admin-Key": "wrong"}).status_code == 401
-        )
-        headers = {"X-Admin-Key": "test-admin-secret"}
-        assert client.get("/api/revenue", headers=headers).status_code == 200
-        assert client.get("/api/payments", headers=headers).status_code == 200
+        resp = client.get("/api/download?url=https://drivemusic.club/song.mp3")
+        assert resp.status_code == 200
+        assert resp.json()["status"] == "download_ready"
+        assert resp.json()["source"] == "drivemusic"
 
 
-def test_unconfigured_providers_return_503(tmp_path: Path) -> None:
-    app = create_app(_make_settings(tmp_path))
-    with TestClient(app) as client:
-        for path in (
-            "/api/payments/stripe/checkout",
-            "/api/payments/yookassa/create",
-            "/api/payments/cryptobot/create",
-            "/api/payments/nowpayments/create",
-        ):
-            assert client.post(path, json={"user_id": "u1"}).status_code == 503
-
-
-def test_stripe_subscription_webhook_and_idempotency(tmp_path: Path) -> None:
-    secret = "whsec_test_123"
-    app = create_app(
-        _make_settings(
-            tmp_path,
-            stripe_secret_key="sk_test_123",
-            stripe_webhook_secret=secret,
-        )
-    )
-    headers = {"X-Admin-Key": "test-admin-secret"}
-    mock_client = AsyncMock()
-    mock_client.post.return_value = _make_mock_response(
-        200, {"id": "cs_test_1", "url": "https://checkout.stripe.com/pay/cs_test_1"}
-    )
-    mock_cm = AsyncMock()
-    mock_cm.__aenter__.return_value = mock_client
-    mock_cm.__aexit__.return_value = False
-
-    with TestClient(app) as client:
-        dl = client.get("/api/download?url=https://muzofond.fm/a.mp3&user_id=pro_user")
-        assert dl.status_code == 402
-
-        with patch("payments.httpx.AsyncClient", return_value=mock_cm):
-            checkout = client.post(
-                "/api/payments/stripe/checkout", json={"user_id": "pro_user"}
-            )
-        assert checkout.status_code == 200
-        payment_id = checkout.json()["payment_id"]
-
-        event_body = json.dumps(
-            {
-                "id": "evt_1",
-                "type": "checkout.session.completed",
-                "data": {
-                    "object": {
-                        "id": "cs_test_1",
-                        "payment_status": "paid",
-                        "metadata": {"payment_id": payment_id},
-                    }
-                },
-            }
-        ).encode("utf-8")
-
-        bad = client.post(
-            "/api/payments/stripe/webhook",
-            content=event_body,
-            headers={"Stripe-Signature": "t=1,v1=deadbeef"},
-        )
-        assert bad.status_code == 400
-
-        sig = _sign_stripe_payload(event_body, secret)
-        ok = client.post(
-            "/api/payments/stripe/webhook",
-            content=event_body,
-            headers={"Stripe-Signature": sig},
-        )
-        assert ok.status_code == 200
-        assert ok.json()["status"] == "processed"
-
-        dup = client.post(
-            "/api/payments/stripe/webhook",
-            content=event_body,
-            headers={"Stripe-Signature": sig},
-        )
-        assert dup.json()["status"] == "duplicate"
-
-        sub = client.get("/api/subscription/status?user_id=pro_user").json()
-        assert sub["is_active"] is True
-        assert sub["provider"] == "stripe"
-
-        dl_ok = client.get("/api/download?url=https://muzofond.fm/a.mp3&user_id=pro_user")
-        assert dl_ok.status_code == 200
-
-        rev = client.get("/api/revenue", headers=headers).json()
-        assert rev["confirmed_payment_revenue"] == 4.99
-        assert rev["confirmed_payments_count"] == 1
-        assert rev["active_subscribers"] == 1
-
-
-def test_yookassa_subscription_flow(tmp_path: Path) -> None:
-    app = create_app(
-        _make_settings(
-            tmp_path,
-            yookassa_shop_id="123456",
-            yookassa_secret_key="test_secret",
-        )
-    )
-    mock_client = AsyncMock()
-    mock_client.post.return_value = _make_mock_response(
-        200,
-        {
-            "id": "yk_pay_1",
-            "confirmation": {"confirmation_url": "https://yookassa.ru/checkout/yk_pay_1"},
-        },
-    )
-    mock_cm = AsyncMock()
-    mock_cm.__aenter__.return_value = mock_client
-    mock_cm.__aexit__.return_value = False
-
-    with TestClient(app) as client:
-        with patch("payments.httpx.AsyncClient", return_value=mock_cm):
-            created = client.post(
-                "/api/payments/yookassa/create", json={"user_id": "yk_user"}
-            )
-        assert created.status_code == 200
-        payment_id = created.json()["payment_id"]
-
-        mock_client.get.return_value = _make_mock_response(
-            200,
-            {
-                "id": "yk_pay_1",
-                "status": "succeeded",
-                "paid": True,
-                "metadata": {"payment_id": payment_id},
-            },
-        )
-        with patch("payments.httpx.AsyncClient", return_value=mock_cm):
-            hook = client.post(
-                "/api/payments/yookassa/webhook",
-                json={"event": "payment.succeeded", "object": {"id": "yk_pay_1"}},
-            )
-        assert hook.status_code == 200
-        assert hook.json()["status"] == "processed"
-        assert client.get("/api/subscription/status?user_id=yk_user").json()["is_active"] is True
-
-
-def test_cryptobot_subscription_and_signature(tmp_path: Path) -> None:
-    token = "12345:AA_TEST_CRYPTOBOT_TOKEN"
-    app = create_app(_make_settings(tmp_path, cryptobot_api_token=token))
-    mock_client = AsyncMock()
-    mock_client.post.return_value = _make_mock_response(
-        200,
-        {
-            "ok": True,
-            "result": {
-                "invoice_id": 999111,
-                "pay_url": "https://t.me/CryptoBot?start=IVtest",
-            },
-        },
-    )
-    mock_cm = AsyncMock()
-    mock_cm.__aenter__.return_value = mock_client
-    mock_cm.__aexit__.return_value = False
-
-    with TestClient(app) as client:
-        with patch("payments.httpx.AsyncClient", return_value=mock_cm):
-            created = client.post(
-                "/api/payments/cryptobot/create", json={"user_id": "cb_user"}
-            )
-        assert created.status_code == 200
-        payment_id = created.json()["payment_id"]
-
-        event_body = json.dumps(
-            {
-                "update_id": 4242,
-                "update_type": "invoice_paid",
-                "payload": {
-                    "invoice_id": 999111,
-                    "payload": json.dumps({"payment_id": payment_id}),
-                },
-            }
-        ).encode("utf-8")
-
-        bad = client.post(
-            "/api/payments/cryptobot/webhook",
-            content=event_body,
-            headers={"crypto-pay-api-signature": "bad"},
-        )
-        assert bad.status_code == 400
-
-        secret = hashlib.sha256(token.encode("utf-8")).digest()
-        sig = hmac.new(secret, event_body, hashlib.sha256).hexdigest()
-        ok = client.post(
-            "/api/payments/cryptobot/webhook",
-            content=event_body,
-            headers={"crypto-pay-api-signature": sig},
-        )
-        assert ok.status_code == 200
-        assert ok.json()["status"] == "processed"
-
-        dup = client.post(
-            "/api/payments/cryptobot/webhook",
-            content=event_body,
-            headers={"crypto-pay-api-signature": sig},
-        )
-        assert dup.json()["status"] == "duplicate"
-        assert client.get("/api/subscription/status?user_id=cb_user").json()["is_active"] is True
-
-
-def test_nowpayments_subscription_and_ipn_signature(tmp_path: Path) -> None:
-    ipn_secret = "np_ipn_secret_xyz"
-    app = create_app(
-        _make_settings(
-            tmp_path,
-            nowpayments_api_key="np_api_key",
-            nowpayments_ipn_secret=ipn_secret,
-        )
-    )
-    mock_client = AsyncMock()
-    mock_client.post.return_value = _make_mock_response(
-        200,
-        {
-            "id": "np_inv_55",
-            "invoice_url": "https://nowpayments.io/payment/?iid=np_inv_55",
-        },
-    )
-    mock_cm = AsyncMock()
-    mock_cm.__aenter__.return_value = mock_client
-    mock_cm.__aexit__.return_value = False
-
-    with TestClient(app) as client:
-        with patch("payments.httpx.AsyncClient", return_value=mock_cm):
-            created = client.post(
-                "/api/payments/nowpayments/create", json={"user_id": "np_user"}
-            )
-        assert created.status_code == 200
-        payment_id = created.json()["payment_id"]
-
-        event = {
-            "payment_id": "np_pay_77",
-            "order_id": payment_id,
-            "payment_status": "finished",
-        }
-        canonical = json.dumps(event, separators=(",", ":"), sort_keys=True)
-        sig = hmac.new(
-            ipn_secret.encode("utf-8"), canonical.encode("utf-8"), hashlib.sha512
-        ).hexdigest()
-
-        bad = client.post(
-            "/api/payments/nowpayments/webhook",
-            json=event,
-            headers={"x-nowpayments-sig": "invalid"},
-        )
-        assert bad.status_code == 400
-
-        ok = client.post(
-            "/api/payments/nowpayments/webhook",
-            json=event,
-            headers={"x-nowpayments-sig": sig},
-        )
-        assert ok.status_code == 200
-        assert ok.json()["status"] == "processed"
-        sub = client.get("/api/subscription/status?user_id=np_user").json()
-        assert sub["is_active"] is True
-        assert sub["provider"] == "nowpayments"
-
-
-def test_youtube_is_disabled(tmp_path: Path) -> None:
-    app = create_app(_make_settings(tmp_path))
+def test_youtube_is_disabled() -> None:
+    app = create_app(_make_settings())
     with TestClient(app) as client:
         assert client.get("/api/search?q=queen&source=youtube").status_code == 400
         assert client.get("/api/search?q=queen&source=ytmusic").status_code == 400
         assert (
             client.get("/api/stream?url=https://music.youtube.com/watch?v=abc").status_code
+            == 400
+        )
+        assert (
+            client.get("/api/download?url=https://music.youtube.com/watch?v=abc").status_code
             == 400
         )
         assert (
@@ -386,8 +103,8 @@ def test_youtube_is_disabled(tmp_path: Path) -> None:
         assert client.get("/api/artist?name=queen&source=youtube").status_code == 400
 
 
-def test_music_error_returns_502(tmp_path: Path) -> None:
-    app = create_app(_make_settings(tmp_path))
+def test_music_error_returns_502() -> None:
+    app = create_app(_make_settings())
     with TestClient(app) as client:
         with patch(
             "app.search_music",
@@ -468,9 +185,9 @@ def test_parsers_ranking_cache_and_svg_cover() -> None:
     assert generate_fallback_cover("Queen", "Killer").startswith("data:image/svg+xml;utf8,")
 
 
-def test_search_aggregates_and_caches(tmp_path: Path) -> None:
+def test_search_aggregates_and_caches() -> None:
     SEARCH_CACHE.clear()
-    app = create_app(_make_settings(tmp_path))
+    app = create_app(_make_settings())
     with TestClient(app) as client:
         with (
             patch(
@@ -531,9 +248,9 @@ def test_search_aggregates_and_caches(tmp_path: Path) -> None:
     assert cached_resp.json()["cached"] is True
 
 
-def test_lyrics_falls_back_to_lyrics_ovh(tmp_path: Path) -> None:
+def test_lyrics_falls_back_to_lyrics_ovh() -> None:
     LYRICS_CACHE.clear()
-    app = create_app(_make_settings(tmp_path))
+    app = create_app(_make_settings())
     mock_client = AsyncMock()
     mock_client.get.side_effect = [
         _make_mock_response(404, {}),
