@@ -1,0 +1,345 @@
+"""Music service orchestrator with caching, ranking, deduplication, and cover enrichment.
+
+Supports JioSaavn, Muzofond, Audius, DriveMusic, Hitmos, Archive.org, and CCMixter.
+Lyrics use LRCLIB with Lyrics.ovh fallback.
+YouTube / YouTube Music / yt-dlp are explicitly disabled.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Any
+
+import httpx
+
+from music_utils import BoundedCache, enrich_missing_covers, rank_and_deduplicate
+from providers import (
+    HTTP_TIMEOUT_SECONDS,
+    SUPPORTED_SOURCES,
+    detect_source_from_url,
+    get_audius_artist,
+    get_audius_playlist,
+    get_audius_trending,
+    get_drivemusic_home,
+    get_hitmos_home,
+    get_jiosaavn_artist,
+    get_jiosaavn_charts,
+    get_jiosaavn_playlist,
+    get_muzofond_home,
+    is_youtube_url,
+    search_archive,
+    search_audius,
+    search_ccmixter,
+    search_drivemusic,
+    search_hitmos,
+    search_jiosaavn,
+    search_muzofond,
+)
+
+LRCLIB_API_URL = "https://lrclib.net/api/get"
+LYRICS_OVH_URL = "https://api.lyrics.ovh/v1"
+
+SEARCH_CACHE = BoundedCache(maxsize=250, ttl_seconds=300.0)
+PLAYLIST_CACHE = BoundedCache(maxsize=80, ttl_seconds=600.0)
+LYRICS_CACHE = BoundedCache(maxsize=400, ttl_seconds=3600.0)
+HOME_CACHE = BoundedCache(maxsize=10, ttl_seconds=300.0)
+
+PRIMARY_SEARCH_SOURCES = ("jiosaavn", "muzofond", "audius", "drivemusic", "hitmos")
+OST_KEYWORDS = ("ost", "soundtrack", "саундтрек", "novel", "новелл", "visual novel", "anime")
+
+
+class MusicServiceError(Exception):
+    """Raised when music providers fail or a disabled source is requested."""
+
+
+async def _run_provider_search(
+    source: str, query: str, limit: int, offset: int
+) -> list[dict[str, Any]]:
+    if source == "jiosaavn":
+        return await search_jiosaavn(query, limit=limit, offset=offset)
+    if source == "audius":
+        return await search_audius(query, limit=limit, offset=offset)
+    if source == "muzofond":
+        return await search_muzofond(query, limit=limit)
+    if source == "drivemusic":
+        return await search_drivemusic(query, limit=limit)
+    if source == "hitmos":
+        return await search_hitmos(query, limit=limit)
+    if source == "archive":
+        return await search_archive(query, limit=limit)
+    if source == "ccmixter":
+        return await search_ccmixter(query, limit=limit)
+    raise MusicServiceError(
+        f"Unsupported source '{source}'. Allowed: {', '.join(SUPPORTED_SOURCES)}"
+    )
+
+
+async def search_music(
+    query: str,
+    limit: int = 20,
+    offset: int = 0,
+    source: str | None = None,
+    enrich_covers: bool = True,
+) -> dict[str, Any]:
+    """Search providers in parallel with LRU caching, relevance ranking, and deduplication."""
+    clean_query = query.strip()
+    if source:
+        normalized = source.strip().lower()
+        if normalized in ("youtube", "yt", "ytmusic", "youtube_music"):
+            raise MusicServiceError("YouTube source is disabled in this project.")
+        if normalized not in SUPPORTED_SOURCES:
+            raise MusicServiceError(
+                f"Unsupported source '{source}'. Allowed: {', '.join(SUPPORTED_SOURCES)}"
+            )
+        targets = [normalized]
+    else:
+        targets = list(PRIMARY_SEARCH_SOURCES)
+        if any(kw in clean_query.lower() for kw in OST_KEYWORDS):
+            targets.append("archive")
+
+    cache_key = f"{clean_query.lower()}::{','.join(targets)}::{offset}::{limit}"
+    cached = SEARCH_CACHE.get(cache_key)
+    if cached is not None:
+        return {**cached, "cached": True}
+
+    per_source_limit = limit if len(targets) == 1 else max(8, limit // 2)
+    raw_outcomes = await asyncio.gather(
+        *[
+            _run_provider_search(src, clean_query, per_source_limit, offset)
+            for src in targets
+        ],
+        return_exceptions=True,
+    )
+
+    combined: list[dict[str, Any]] = []
+    errors: dict[str, str] = {}
+    used_sources: list[str] = []
+
+    for src, outcome in zip(targets, raw_outcomes, strict=False):
+        if isinstance(outcome, Exception):
+            errors[src] = str(outcome)
+        else:
+            used_sources.append(src)
+            combined.extend(outcome)
+
+    if not combined and errors and len(errors) == len(targets):
+        detail = "; ".join(f"{src}: {msg}" for src, msg in errors.items())
+        raise MusicServiceError(f"All music providers failed ({detail})")
+
+    ranked = rank_and_deduplicate(clean_query, combined, limit=limit)
+    if enrich_covers and ranked:
+        await enrich_missing_covers(ranked)
+
+    payload = {
+        "query": clean_query,
+        "count": len(ranked),
+        "total_raw": len(combined),
+        "offset": offset,
+        "results": ranked,
+        "sources": used_sources,
+        "errors": errors,
+        "cached": False,
+    }
+    if ranked:
+        SEARCH_CACHE.set(cache_key, payload)
+    return payload
+
+
+async def fetch_playlist(url_or_id: str, limit: int = 100) -> dict[str, Any]:
+    """Fetch playlist details from Audius or JioSaavn with caching."""
+    if is_youtube_url(url_or_id):
+        raise MusicServiceError("YouTube playlists are disabled in this project.")
+
+    cache_key = f"{url_or_id}::{limit}"
+    cached = PLAYLIST_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+
+    detected = detect_source_from_url(url_or_id)
+    try:
+        if detected == "audius":
+            data = await get_audius_playlist(url_or_id, limit=limit)
+            PLAYLIST_CACHE.set(cache_key, data)
+            return data
+        if detected == "jiosaavn":
+            data = await get_jiosaavn_playlist(url_or_id, limit=limit)
+            PLAYLIST_CACHE.set(cache_key, data)
+            return data
+    except Exception as exc:
+        raise MusicServiceError(f"Playlist fetch failed ({detected}): {exc}") from exc
+
+    errors: list[str] = []
+    for name, fn in (
+        ("jiosaavn", lambda: get_jiosaavn_playlist(url_or_id, limit=limit)),
+        ("audius", lambda: get_audius_playlist(url_or_id, limit=limit)),
+    ):
+        try:
+            data = await fn()
+            if data.get("tracks"):
+                PLAYLIST_CACHE.set(cache_key, data)
+                return data
+        except Exception as exc:
+            errors.append(f"{name}: {exc}")
+    raise MusicServiceError(
+        "Playlist fetch failed" + (f" ({'; '.join(errors)})" if errors else "")
+    )
+
+
+async def fetch_artist(name: str, source: str | None = None) -> dict[str, Any]:
+    """Fetch artist details and tracks from JioSaavn or Audius."""
+    if source and source.strip().lower() in ("youtube", "yt", "ytmusic", "youtube_music"):
+        raise MusicServiceError("YouTube source is disabled in this project.")
+
+    targets = [source.strip().lower()] if source else ["jiosaavn", "audius"]
+    errors: list[str] = []
+    for src in targets:
+        try:
+            if src == "jiosaavn":
+                data = await get_jiosaavn_artist(name)
+            elif src == "audius":
+                data = await get_audius_artist(name)
+            else:
+                raise MusicServiceError(
+                    f"Artist lookup is supported for jiosaavn/audius, got '{src}'"
+                )
+            if data:
+                return data
+        except MusicServiceError:
+            raise
+        except Exception as exc:
+            errors.append(f"{src}: {exc}")
+
+    if errors:
+        raise MusicServiceError(f"Artist fetch failed ({'; '.join(errors)})")
+    raise MusicServiceError(f"Artist '{name}' not found")
+
+
+async def _fetch_lyrics_ovh(
+    client: httpx.AsyncClient, artist: str, title: str
+) -> dict[str, Any] | None:
+    response = await client.get(f"{LYRICS_OVH_URL}/{artist}/{title}")
+    if response.status_code != 200:
+        return None
+    lyrics_text = str((response.json() or {}).get("lyrics") or "").strip()
+    if not lyrics_text:
+        return None
+    return {
+        "artist": artist,
+        "title": title,
+        "plainLyrics": lyrics_text,
+        "syncedLyrics": "",
+        "source": "lyrics.ovh",
+        "found": True,
+    }
+
+
+async def fetch_lyrics(artist: str, title: str) -> dict[str, Any]:
+    """Fetch lyrics from LRCLIB with Lyrics.ovh fallback and caching."""
+    cache_key = f"{artist.lower().strip()}::{title.lower().strip()}"
+    cached = LYRICS_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+
+    lrclib_error: str | None = None
+    async with httpx.AsyncClient(timeout=HTTP_TIMEOUT_SECONDS) as client:
+        try:
+            response = await client.get(
+                LRCLIB_API_URL,
+                params={"artist_name": artist, "track_name": title},
+            )
+            if response.status_code == 200:
+                data = response.json()
+                result = {
+                    "artist": str(data.get("artistName", artist)),
+                    "title": str(data.get("trackName", title)),
+                    "plainLyrics": str(data.get("plainLyrics") or ""),
+                    "syncedLyrics": str(data.get("syncedLyrics") or ""),
+                    "source": "lrclib",
+                    "found": bool(data.get("plainLyrics") or data.get("syncedLyrics")),
+                }
+                if result["found"]:
+                    LYRICS_CACHE.set(cache_key, result)
+                    return result
+        except httpx.HTTPError as exc:
+            lrclib_error = str(exc)
+
+        try:
+            ovh_result = await _fetch_lyrics_ovh(client, artist, title)
+            if ovh_result is not None:
+                LYRICS_CACHE.set(cache_key, ovh_result)
+                return ovh_result
+        except httpx.HTTPError as exc:
+            if lrclib_error:
+                raise MusicServiceError(
+                    f"Lyrics request failed (lrclib: {lrclib_error}; lyrics.ovh: {exc})"
+                ) from exc
+
+    if lrclib_error:
+        raise MusicServiceError(f"Lyrics request failed: {lrclib_error}")
+
+    return {
+        "artist": artist,
+        "title": title,
+        "plainLyrics": "",
+        "syncedLyrics": "",
+        "source": "lrclib",
+        "found": False,
+    }
+
+
+async def resolve_audio(url: str) -> dict[str, Any]:
+    """Validate and return a direct audio stream URL from supported providers."""
+    if not url.startswith(("https://", "http://")):
+        raise MusicServiceError("Stream URL must start with http:// or https://")
+    if is_youtube_url(url):
+        raise MusicServiceError("YouTube streaming is disabled in this project.")
+
+    source = detect_source_from_url(url)
+    ext = "mp4" if source == "jiosaavn" else "mp3"
+    return {
+        "audio_url": url,
+        "source_url": url,
+        "source": source,
+        "ext": ext,
+        "mime_type": f"audio/{ext}",
+    }
+
+
+async def fetch_home_feed(limit: int = 20) -> dict[str, Any]:
+    """Fetch popular/trending tracks across primary providers with caching."""
+    cache_key = f"home::{limit}"
+    cached = HOME_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+
+    per_source = max(5, limit // len(PRIMARY_SEARCH_SOURCES) + 1)
+    outcomes = await asyncio.gather(
+        get_jiosaavn_charts(limit=per_source),
+        get_audius_trending(limit=per_source),
+        get_muzofond_home(limit=per_source),
+        get_drivemusic_home(limit=per_source),
+        get_hitmos_home(limit=per_source),
+        return_exceptions=True,
+    )
+    charts: list[dict[str, Any]] = []
+    sources: list[str] = []
+    errors: dict[str, str] = {}
+    for src, outcome in zip(PRIMARY_SEARCH_SOURCES, outcomes, strict=False):
+        if isinstance(outcome, Exception):
+            errors[src] = str(outcome)
+        else:
+            sources.append(src)
+            charts.extend(outcome)
+
+    if not charts and errors:
+        detail = "; ".join(f"{src}: {msg}" for src, msg in errors.items())
+        raise MusicServiceError(f"All home feed providers failed ({detail})")
+
+    sliced = charts[:limit]
+    payload = {
+        "charts": sliced,
+        "sources": sources,
+        "errors": errors,
+    }
+    HOME_CACHE.set(cache_key, payload)
+    return payload
