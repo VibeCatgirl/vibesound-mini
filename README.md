@@ -30,19 +30,63 @@ YouTube / `yt-dlp` / `ytmusicapi` are disabled.
 - `music_service.py` — search/home/playlist/artist/lyrics orchestration and caching
 - `music_utils.py` — LRU cache, relevance ranking, deduplication, cover art enrichment
 - `tests/test_api.py` — automated test suite
+- `examples/` — simple code examples for beginners
+- `docs/` — comprehensive documentation
 
-## API Examples
+## 🎓 Примеры кода
 
-```bash
-curl "https://vibesound.duckdns.org/mini/health"
-curl "https://vibesound.duckdns.org/mini/api/search?q=queen&limit=10"
-curl "https://vibesound.duckdns.org/mini/api/lyrics?artist=Queen&title=Bohemian%20Rhapsody"
-curl "https://vibesound.duckdns.org/mini/api/home"
-curl "https://vibesound.duckdns.org/mini/api/stream?url=https://example.com/track.mp3"
-curl "https://vibesound.duckdns.org/mini/api/download?url=https://example.com/track.mp3"
+Создайте файл `example.py`:
+
+```python
+import httpx
+
+# Поиск музыки
+url = "https://vibesound.duckdns.org/mini/api/search"
+params = {"q": "queen", "limit": 5}
+
+with httpx.Client() as client:
+    response = client.get(url, params=params)
+    results = response.json()
+
+print(f"Найдено треков: {results['count']}")
+for track in results['results']:
+    print(f"- {track['title']} — {track['artist']}")
 ```
 
+Запустите: `python example.py`
+
+Больше примеров в `examples/` directory!
+
+## 📚 Документация для начинающих
+
+- **[Руководство для начинающих](docs/BEGINNER_GUIDE.md)** — Шаг-by-step Python tutorial
+- **[Примеры кода](examples/)** — 10+ простых примеров использования API
+- **[Полное руководство](docs/STARTER_GUIDE.md)** — Подробная документация API
+- **[Деплой на VPS](docs/DEPLOYMENT.md)** — Инструкция по развертыванию
+- **[Скрипты деплоя](DEPLOYMENT_SCRIPTS.md)** — Автоматические скрипты для VPS
+- **[AGENTS.md](AGENTS.md)** — Документация для будущих разработчиков
+
+## 🎓 Начните с нуля
+
+```bash
+# Установка Python и библиотек
+pip install httpx
+
+# Запуск примера
+python examples/simple_examples.py
+
+# Запуск интерактивного плеера
+python examples/player.py
+```
+
+## 📖 Дополнительные ресурсы
+
+- **Сайт документации:** https://vibecatgirl.github.io/vibesound-mini/
+- **API Health check:** https://vibesound.duckdns.org/mini/health
+
 ## Self-Hosting
+
+### Локально
 
 ```bash
 pip install -r requirements.txt
@@ -50,7 +94,26 @@ copy .env.example .env
 python main.py
 ```
 
-Or with Docker:
+### На VPS (автоматизированно)
+
+```bash
+# 1. Создание пользователя
+./setup_vps_user.sh vibesound@your-vps-ip
+
+# 2. Деплой
+./deploy_vps.sh vibesound@your-vps-ip
+
+# 3. Мониторинг
+./monitor_vps.sh vibesound@your-vps-ip
+```
+
+Смотрите [DEPLOYMENT_SCRIPTS.md](DEPLOYMENT_SCRIPTS.md) для подробных инструкций.
+
+### На VPS (вручную)
+
+Смотрите [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) для ручной установки.
+
+### С Docker
 
 ```bash
 docker build -t vibesound-mini .
