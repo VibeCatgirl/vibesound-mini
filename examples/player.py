@@ -3,9 +3,9 @@
 Простой пример для начинающих разработчиков
 """
 
+from __future__ import annotations
+
 import httpx
-import os
-from typing import Optional
 
 
 class SimpleMusicPlayer:
@@ -34,7 +34,7 @@ class SimpleMusicPlayer:
         response = self.client.get(url, params=params)
         return response.json()
 
-    def play(self, track_url: str) -> Optional[str]:
+    def play(self, track_url: str) -> str | None:
         """
         Воспроизведение трека
 
@@ -47,7 +47,7 @@ class SimpleMusicPlayer:
         api_url = "https://vibesound.duckdns.org/mini/api/stream"
         params = {"url": track_url}
 
-        print(f"\n▶️ Воспроизведение трека")
+        print("\n▶️ Воспроизведение трека")
         response = self.client.get(api_url, params=params)
         data = response.json()
 
@@ -60,7 +60,7 @@ class SimpleMusicPlayer:
             print(f"❌ Ошибка при получении трека: {data.get('status')}")
             return None
 
-    def download(self, track_url: str, filename: str = None) -> Optional[str]:
+    def download(self, track_url: str, filename: str | None = None) -> str | None:
         """
         Скачать трек
 
@@ -74,7 +74,7 @@ class SimpleMusicPlayer:
         api_url = "https://vibesound.duckdns.org/mini/api/download"
         params = {"url": track_url}
 
-        print(f"\n📥 Скачивание трека")
+        print("\n📥 Скачивание трека")
         response = self.client.get(api_url, params=params)
         data = response.json()
 
@@ -154,7 +154,7 @@ class SimpleMusicPlayer:
         api_url = "https://vibesound.duckdns.org/mini/api/playlist"
         params = {"url": url}
 
-        print(f"\n📋 Получение плейлиста")
+        print("\n📋 Получение плейлиста")
         response = self.client.get(api_url, params=params)
         return response.json()
 
@@ -167,7 +167,7 @@ class SimpleMusicPlayer:
         """
         url = "https://vibesound.duckdns.org/mini/api/home"
 
-        print(f"\n🏠 Получение рекомендаций")
+        print("\n🏠 Получение рекомендаций")
         response = self.client.get(url)
         return response.json()
 
@@ -182,6 +182,7 @@ class SimpleMusicPlayer:
         print("🎵 VibeSound Mini Player — Интерактивный режим")
         print("="*50)
 
+        results: dict | None = None
         while True:
             print("\nВыберите действие:")
             print("1. 🔍 Поиск музыки")
@@ -242,8 +243,9 @@ class SimpleMusicPlayer:
 
             elif choice == "7":
                 feed = self.get_home_feed()
-                print(f"\n✅ Рекомендаций: {feed['count']}")
-                for i, track in enumerate(feed['results'][:5], 1):
+                charts = feed.get('charts', [])
+                print(f"\n✅ Рекомендаций: {len(charts)}")
+                for i, track in enumerate(charts[:5], 1):
                     print(f"{i}. {track['title']} — {track['artist']}")
 
             elif choice == "8":

@@ -1,6 +1,8 @@
 __pycache__/
 *.py[cod]
 .git/
+.github/
+.crush/
 .env
 *.db
 *.db-wal
@@ -8,4 +10,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 tests/
-README.md
+docs/
+examples/
+*.md
+*.sh
