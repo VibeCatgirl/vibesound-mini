@@ -1,6 +1,3 @@
-# Created by: Эли Кэт (Eli Cat)
-# Date: 2026-12-29
-
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
@@ -10,13 +7,13 @@
         <priority>1.0</priority>
     </url>
     <url>
-        <loc>https://vibecatgirl.github.io/vibesound-mini/api.html</loc>
+        <loc>https://vibecatgirl.github.io/vibesound-mini/quickstart.html</loc>
         <lastmod>2026-12-29</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
     <url>
-        <loc>https://vibecatgirl.github.io/vibesound-mini/quickstart.html</loc>
+        <loc>https://vibecatgirl.github.io/vibesound-mini/api.html</loc>
         <lastmod>2026-12-29</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
@@ -25,13 +22,13 @@
         <loc>https://vibecatgirl.github.io/vibesound-mini/examples.html</loc>
         <lastmod>2026-12-29</lastmod>
         <changefreq>monthly</changefreq>
-        <priority>0.8</priority>
+        <priority>0.7</priority>
     </url>
     <url>
         <loc>https://vibecatgirl.github.io/vibesound-mini/deployment.html</loc>
         <lastmod>2026-12-29</lastmod>
         <changefreq>monthly</changefreq>
-        <priority>0.8</priority>
+        <priority>0.7</priority>
     </url>
     <url>
         <loc>https://vibecatgirl.github.io/vibesound-mini/faq.html</loc>
