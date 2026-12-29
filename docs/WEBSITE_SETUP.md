@@ -1,51 +1,51 @@
-# Created by: Эли Кэт (Eli Cat)
-# Date: 2026-12-29
+# Настройка GitHub Pages / GitHub Pages setup
 
-# Настройка GitHub Pages для документации
+- **Дата / Date:** 2026-12-29
+- **Автор / Author:** Эли Кэт (Eli Cat)
 
-## Инструкция
+## Публикация / Publishing
 
-1. **Настройка в репозитории:**
-   - Перейдите в Settings → Pages
-   - Source: `/docs/website`
-   - Branch: `main`
-   - Сохраните настройки
+1. В репозитории: **Settings → Pages**.
+2. **Build and deployment → Source: GitHub Actions**.
+3. Workflow `.github/workflows/pages.yml` публикует папку `docs/website`
+   при каждом push в `main`, если изменились `docs/website/**` или сам workflow.
+4. Изменения появляются на сайте через 1–3 минуты.
 
-2. **Автоматический деплой:**
-   - Workflow `.github/workflows/docs.yml` автоматически деплоит документацию при каждом изменении в `docs/website/`
-   - Изменения появляются на GitHub Pages в течение нескольких минут
+## URL
 
-3. **Проверка:**
-   - Документация доступна по адресу: `https://vibecatgirl.github.io/vibesound-mini/`
-   - Health check: `https://vibecatgirl.github.io/vibesound-mini/health`
+- Документация: https://vibecatgirl.github.io/vibesound-mini/
+- API health check: https://vibesound.duckdns.org/mini/health
 
-## Структура сайта
+## Структура / Structure
 
 ```
 docs/website/
-├── index.html          # Главная страница
-├── api.html            # Документация API
-├── quickstart.html      # Быстрый старт
-├── examples.html        # Примеры кода
-├── deployment.html      # Деплоймент
+├── index.html          # Главная
+├── api.html            # Справочник API
+├── quickstart.html     # Быстрый старт
+├── examples.html       # Примеры кода
+├── deployment.html     # Деплой
 ├── faq.html            # FAQ
 ├── 404.html            # Страница 404
-├── robots.txt          # Для SEO
-├── sitemap.xml         # Карта сайта
-├── .nojekyll           # Для GitHub Pages
-├── favicon.ico        # Иконка
-├── styles.css          # Стили
-└── js/
-    └── main.js        # JavaScript
+├── styles.css          # Один простой CSS-файл
+├── favicon.ico
+├── robots.txt
+├── sitemap.xml
+└── .nojekyll
 ```
 
-## Функциональность
+## Принципы / Principles
 
-- ✅ Адаптивный дизайн (mobile-first)
-- ✅ Темная/светлая тема
-- ✅ Плавная навигация
-- ✅ Поиск по документации
-- ✅ Копирование кода
-- ✅ Анимации при скролле
-- ✅ SEO оптимизация
-- ✅ Карта сайта
+- Только статический HTML + один CSS-файл.
+- Без JavaScript, без сборщиков, без внешних CDN.
+- Светлая/тёмная тема — через `prefers-color-scheme`.
+- Внутренние ссылки и sitemap проверяются в `tests/test_website.py`.
+
+## Локальная проверка / Local check
+
+```bash
+pytest tests/test_website.py -q
+python -m http.server 8000 --directory docs/website
+```
+
+Откройте `http://127.0.0.1:8000/`.

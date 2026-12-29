@@ -68,9 +68,7 @@ CORS_ORIGINS=*
 │   │   ├── sitemap.xml         # Карта сайта
 │   │   ├── .nojekyll           # Для GitHub Pages
 │   │   ├── favicon.ico        # Иконка
-│   │   ├── styles.css          # Стили
-│   │   └── js/
-│   │       └── main.js        # JavaScript
+│   │   └── styles.css          # Один простой CSS, без JavaScript
 │   ├── index.html       # Документация (старая)
 │   ├── BEGINNER_GUIDE.md  # Руководство для начинающих
 │   ├── STARTER_GUIDE.md  # Полное руководство
@@ -250,8 +248,8 @@ pytest -v
 - Entry point: `python main.py`
 
 ### GitHub Pages
-- Deployed from `docs/` directory
-- Triggered on push to `main` branch when `docs/**` or `.github/workflows/pages.yml` changes
+- Static site lives in `docs/website/` (plain HTML + one CSS file, no JavaScript)
+- Triggered on push to `main` when `docs/website/**` or `.github/workflows/pages.yml` changes
 - Workflow: `pages.yml`
 
 ## API Endpoints
