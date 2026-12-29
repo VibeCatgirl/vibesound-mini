@@ -22,5 +22,10 @@ examples/*.ogg
 examples/*.m4a
 examples/*.flac
 examples/*.txt
+!examples/requirements.txt
 examples/.env
 examples/__pycache__/
+search_results.json
+
+# Downloaded tracks (examples/download_track.py)
+downloads/

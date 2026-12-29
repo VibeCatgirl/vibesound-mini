@@ -4,7 +4,12 @@
 
 ## 📁 Файлы
 
-- `simple_examples.py` — 10 простых примеров использования API
+- `simple_examples.py` — простые примеры использования API (поиск, стрим, артист, текст, плейлист, лента)
+- `simple_api_client.py` — примеры через клиент `VibeSoundClient` (корневой `api_client.py`)
+- `download_track.py` — поиск и скачивание трека через API (httpx)
+- `simple_httpx.py` — минимальный пример на httpx (sync и async)
+- `simple_requests.py` — минимальный пример на requests
+- `player.py` — интерактивный плеер в терминале
 - `requirements.txt` — зависимости для примеров
 
 ## 🚀 Быстрый старт
@@ -22,19 +27,32 @@ pip install -r requirements.txt
 python simple_examples.py
 ```
 
-## 📚 Примеры
+`simple_api_client.py` можно запускать как из корня проекта, так и из папки `examples/` — скрипт сам добавляет корень в `sys.path`.
+You can run `simple_api_client.py` from the project root or from `examples/` — it bootstraps `sys.path` itself.
 
-### Пример 1: Базовый поиск
-### Пример 2: Получение трека
-### Пример 3: Скачивание трека
-### Пример 4: Получение артиста
-### Пример 5: Получение текста песни
-### Пример 6: Получение плейлиста
-### Пример 7: Получение домашней ленты
-### Пример 8: Поиск с ограничением источника
-### Пример 9: Асинхронный поиск
-### Пример 10: Обработка ошибок
-### Пример 11: Полный музыкальный плеер
+## 🎵 Скачивание трека
+
+### Track download script / Скрипт загрузки трека
+
+`download_track.py` — простейший пример по документации: ищет трек через `/api/search`, получает прямую ссылку через `/api/download` и сохраняет аудио в `downloads/`.
+
+The simplest example from the docs: searches via `/api/search`, resolves a direct URL via `/api/download`, and saves the audio to `downloads/`.
+
+```bash
+python examples/download_track.py
+```
+
+В скрипте заданы запрос `"queen"` и источник `hitmos` — измените их в `params`, чтобы скачать другой трек. Файл сохраняется как `downloads/<Артист> - <Название>.<ext>`.
+
+The script uses query `"queen"` and source `hitmos`; change them in `params` to download another track. The file is saved as `downloads/<Artist> - <Title>.<ext>`.
+
+## 📚 Что внутри
+
+- **`simple_examples.py`** — функции для всех основных эндпоинтов и асинхронный поиск.
+- **`simple_api_client.py`** — объектный клиент `VibeSoundClient` и convenience-функции.
+- **`simple_httpx.py`** / **`simple_requests.py`** — минимальные интеграции на разных HTTP-библиотеках.
+- **`download_track.py`** — полный цикл «поиск → прямая ссылка → файл».
+- **`player.py`** — интерактивное меню с поиском, стримом, скачиванием, артистами, текстами и плейлистами.
 
 ## 📖 Дополнительная документация
 

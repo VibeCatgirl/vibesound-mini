@@ -21,6 +21,20 @@ from music_service import (
 from providers import SUPPORTED_SOURCES
 
 
+def _http_error(exc: MusicServiceError) -> HTTPException:
+    """Map a service error message to a consistent HTTP status code.
+
+    RU: Единый маппинг ошибок сервиса в HTTP-статусы.
+    EN: Single source of truth for service-error -> HTTP status mapping.
+    """
+    message = str(exc).lower()
+    if "not found" in message:
+        return HTTPException(status_code=404, detail=str(exc))
+    if "disabled" in message or "unsupported" in message or "supported for" in message:
+        return HTTPException(status_code=400, detail=str(exc))
+    return HTTPException(status_code=502, detail=str(exc))
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Build and configure the FastAPI application."""
     cfg = settings or load_settings()
@@ -79,9 +93,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             return await search_music(q, limit=limit, offset=offset, source=source)
         except MusicServiceError as exc:
-            msg = str(exc).lower()
-            status = 400 if ("disabled" in msg or "unsupported" in msg) else 502
-            raise HTTPException(status_code=status, detail=str(exc)) from exc
+            raise _http_error(exc) from exc
 
     @application.get("/api/playlist")
     async def api_playlist(
@@ -91,8 +103,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             return await fetch_playlist(url, limit=limit)
         except MusicServiceError as exc:
-            status = 400 if "disabled" in str(exc).lower() else 502
-            raise HTTPException(status_code=status, detail=str(exc)) from exc
+            raise _http_error(exc) from exc
 
     @application.get("/api/artist")
     async def api_artist(
@@ -102,14 +113,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             return await fetch_artist(name, source=source)
         except MusicServiceError as exc:
-            msg = str(exc).lower()
-            if "not found" in msg:
-                status = 404
-            elif "disabled" in msg or "supported for" in msg:
-                status = 400
-            else:
-                status = 502
-            raise HTTPException(status_code=status, detail=str(exc)) from exc
+            raise _http_error(exc) from exc
 
     @application.get("/api/lyrics")
     async def api_lyrics(
@@ -119,7 +123,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             return await fetch_lyrics(artist, title)
         except MusicServiceError as exc:
-            raise HTTPException(status_code=502, detail=str(exc)) from exc
+            raise _http_error(exc) from exc
 
     @application.get("/api/stream")
     async def api_stream(
@@ -129,8 +133,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             info = await resolve_audio(url)
         except MusicServiceError as exc:
-            status = 400 if "disabled" in str(exc).lower() else 502
-            raise HTTPException(status_code=status, detail=str(exc)) from exc
+            raise _http_error(exc) from exc
         if redirect:
             return RedirectResponse(url=info["audio_url"], status_code=302)
         return {"status": "ready", **info}
@@ -142,8 +145,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             info = await resolve_audio(url)
         except MusicServiceError as exc:
-            status = 400 if "disabled" in str(exc).lower() else 502
-            raise HTTPException(status_code=status, detail=str(exc)) from exc
+            raise _http_error(exc) from exc
         return {"status": "download_ready", **info}
 
     @application.get("/api/home")
@@ -151,7 +153,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             return await fetch_home_feed()
         except MusicServiceError as exc:
-            raise HTTPException(status_code=502, detail=str(exc)) from exc
+            raise _http_error(exc) from exc
 
     return application
 

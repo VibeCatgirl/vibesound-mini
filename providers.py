@@ -1,4 +1,5 @@
-"""HTTP/HTML music providers: JioSaavn, Muzofond, Audius, and DriveMusic."""
+"""HTTP/HTML music providers: JioSaavn, Muzofond, Audius, DriveMusic, Hitmos,
+Archive.org, and CCMixter."""
 
 from __future__ import annotations
 
@@ -44,6 +45,10 @@ SUPPORTED_SOURCES = (
     "archive",
     "ccmixter",
 )
+
+# Source aliases that must be rejected everywhere (YouTube is disabled).
+# RU: Псевдонимы источника, которые всегда отклоняются (YouTube отключён).
+YOUTUBE_SOURCE_ALIASES = frozenset({"youtube", "yt", "ytmusic", "youtube_music"})
 
 
 def _format_duration(seconds: int | float | str | None) -> str:
@@ -104,7 +109,8 @@ def _normalize_jiosaavn_track(item: dict[str, Any]) -> dict[str, Any]:
     if encrypted:
         try:
             stream_url = decrypt_jiosaavn_url(encrypted)
-        except Exception:
+        except ValueError:
+            # Invalid base64 or padding: fall back to the preview URL.
             stream_url = ""
     if not stream_url:
         stream_url = str(
@@ -261,7 +267,7 @@ async def _get_audius_host(client: httpx.AsyncClient) -> str:
         hosts = resp.json().get("data") or []
         if hosts and isinstance(hosts[0], str) and hosts[0].startswith("http"):
             return hosts[0].rstrip("/")
-    except httpx.HTTPError:
+    except (httpx.HTTPError, ValueError, TypeError, KeyError):
         pass
     return AUDIUS_FALLBACK_HOST
 

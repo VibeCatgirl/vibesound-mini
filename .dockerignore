@@ -12,5 +12,7 @@ __pycache__/
 tests/
 docs/
 examples/
+downloads/
+search_results.json
 *.md
 *.sh

@@ -1,274 +1,295 @@
-"""
-Музыкальный плеер на основе VibeSound Mini API
-Простой пример для начинающих разработчиков
+"""Terminal music player built on the VibeSound Mini API.
+
+Простой интерактивный музыкальный плеер в терминале.
+Terminal player / RU + EN comments and docstrings.
 """
 
 from __future__ import annotations
 
+from pathlib import Path
+from typing import Any
+
 import httpx
+
+BASE_URL = "https://vibesound.duckdns.org/mini"
+TIMEOUT_SECONDS = 15.0
+DOWNLOAD_TIMEOUT_SECONDS = 60.0
 
 
 class SimpleMusicPlayer:
-    """Простой музыкальный плеер"""
+    """Minimal terminal player backed by the public VibeSound Mini API.
 
-    def __init__(self):
-        """Инициализация плеера"""
-        self.client = httpx.Client()
+    RU: Минимальный терминальный плеер поверх публичного API.
+    """
+
+    def __init__(self, base_url: str = BASE_URL) -> None:
+        """Create an HTTP client for the API.
+
+        RU: Создаёт HTTP-клиент для API.
+        """
+        self.base_url = base_url.rstrip("/")
+        self.client = httpx.Client(timeout=TIMEOUT_SECONDS)
         print("🎵 Музыкальный плеер инициализирован")
 
-    def search(self, query: str, limit: int = 10) -> dict:
+    def _get(self, path: str, params: dict[str, Any] | None = None) -> Any:
+        """GET a JSON endpoint and raise on HTTP errors.
+
+        RU: Выполняет GET-запрос и возвращает JSON, поднимая ошибку при сбое.
         """
-        Поиск музыки по запросу
+        response = self.client.get(f"{self.base_url}{path}", params=params)
+        response.raise_for_status()
+        return response.json()
 
-        Args:
-            query: Поисковый запрос
-            limit: Количество результатов (1-50)
+    def search(self, query: str, limit: int = 10) -> dict[str, Any]:
+        """Search tracks by query.
 
-        Returns:
-            Словарь с результатами поиска
+        RU: Ищет треки по запросу.
         """
-        url = "https://vibesound.duckdns.org/mini/api/search"
-        params = {"q": query, "limit": limit}
-
         print(f"\n🔍 Поиск: '{query}'")
-        response = self.client.get(url, params=params)
-        return response.json()
+        return self._get("/api/search", {"q": query, "limit": limit})
 
-    def play(self, track_url: str) -> str | None:
+    def play(self, track: dict[str, Any]) -> str | None:
+        """Resolve and print a direct audio URL for a search result.
+
+        RU: Получает прямую ссылку на аудио для результата поиска.
         """
-        Воспроизведение трека
-
-        Args:
-            track_url: URL трека
-
-        Returns:
-            URL аудио или None при ошибке
-        """
-        api_url = "https://vibesound.duckdns.org/mini/api/stream"
-        params = {"url": track_url}
-
-        print("\n▶️ Воспроизведение трека")
-        response = self.client.get(api_url, params=params)
-        data = response.json()
-
-        if data['status'] == 'ready':
-            print(f"✅ Название: {data.get('title', 'Unknown')}")
-            print(f"✅ Артист: {data.get('artist', 'Unknown')}")
-            print(f"✅ URL: {data['audio_url']}")
-            return data['audio_url']
-        else:
-            print(f"❌ Ошибка при получении трека: {data.get('status')}")
+        track_url = track.get("stream_url") or track.get("url")
+        if not track_url:
+            print("❌ У трека нет ссылки для воспроизведения")
             return None
 
-    def download(self, track_url: str, filename: str | None = None) -> str | None:
-        """
-        Скачать трек
-
-        Args:
-            track_url: URL трека
-            filename: Имя файла (опционально)
-
-        Returns:
-            Путь к скачанному файлу или None при ошибке
-        """
-        api_url = "https://vibesound.duckdns.org/mini/api/download"
-        params = {"url": track_url}
-
-        print("\n📥 Скачивание трека")
-        response = self.client.get(api_url, params=params)
-        data = response.json()
-
-        if data['status'] == 'download_ready':
-            audio_url = data['audio_url']
-            source = data.get('source', 'unknown')
-
-            if filename is None:
-                filename = f"track_{source}.mp3"
-
-            print(f"⬇️ Скачивание с {source}...")
-            with httpx.Client() as download_client:
-                download_response = download_client.get(audio_url)
-                with open(filename, 'wb') as f:
-                    f.write(download_response.content)
-
-            file_size = len(download_response.content) / 1024 / 1024
-            print(f"✅ Файл сохранен: {filename} ({file_size:.2f} MB)")
-            return filename
-        else:
-            print(f"❌ Ошибка при скачивании: {data.get('status')}")
+        print(f"\n▶️ Воспроизведение: {track.get('title', 'Unknown')} — "
+              f"{track.get('artist', 'Unknown')}")
+        try:
+            data = self._get("/api/stream", {"url": track_url})
+        except httpx.HTTPError as exc:
+            print(f"❌ Ошибка при получении трека: {exc}")
             return None
 
-    def get_artist(self, name: str) -> dict:
+        audio_url = str(data.get("audio_url") or "")
+        if not audio_url:
+            print("❌ API не вернул audio_url")
+            return None
+
+        print(f"✅ Источник: {data.get('source', 'unknown')}")
+        print(f"✅ Формат: {data.get('ext', 'unknown')}")
+        print(f"✅ URL: {audio_url}")
+        return audio_url
+
+    def download(self, track: dict[str, Any], filename: str | None = None) -> str | None:
+        """Download a track to the current directory.
+
+        RU: Скачивает трек в текущую директорию.
         """
-        Получить информацию об артисте
+        track_url = track.get("stream_url") or track.get("url")
+        if not track_url:
+            print("❌ У трека нет ссылки для скачивания")
+            return None
 
-        Args:
-            name: Имя артиста
+        print(f"\n📥 Скачивание: {track.get('title', 'Unknown')} — "
+              f"{track.get('artist', 'Unknown')}")
+        try:
+            info = self._get("/api/download", {"url": track_url})
+            audio_url = str(info.get("audio_url") or "")
+            if not audio_url:
+                print("❌ API не вернул audio_url")
+                return None
 
-        Returns:
-            Словарь с информацией об артисте
+            target = Path(filename) if filename else self._default_filename(track, info)
+            with httpx.Client(timeout=DOWNLOAD_TIMEOUT_SECONDS, follow_redirects=True) as client:
+                audio = client.get(audio_url)
+                audio.raise_for_status()
+            target.write_bytes(audio.content)
+        except (httpx.HTTPError, OSError) as exc:
+            print(f"❌ Ошибка при скачивании: {exc}")
+            return None
+
+        size_mb = len(audio.content) / 1024 / 1024
+        print(f"✅ Файл сохранён: {target} ({size_mb:.2f} MB)")
+        return str(target)
+
+    @staticmethod
+    def _default_filename(track: dict[str, Any], info: dict[str, Any]) -> Path:
+        """Build a filesystem-safe ``Artist - Title.ext`` file name.
+
+        RU: Формирует безопасное имя файла ``Артист - Название.ext``.
         """
-        url = "https://vibesound.duckdns.org/mini/api/artist"
-        params = {"name": name}
+        artist = str(track.get("artist") or "Unknown Artist")
+        title = str(track.get("title") or "Unknown Title")
+        ext = str(info.get("ext") or "mp3")
+        safe = "".join(c for c in f"{artist} - {title}" if c not in '\\/:*?"<>|').strip()
+        return Path(f"{safe or 'track'}.{ext}")
 
+    def get_artist(self, name: str) -> dict[str, Any]:
+        """Fetch artist details.
+
+        RU: Получает информацию об артисте.
+        """
         print(f"\n🎤 Информация об артисте: {name}")
-        response = self.client.get(url, params=params)
-        return response.json()
+        return self._get("/api/artist", {"name": name})
 
     def get_lyrics(self, artist: str, title: str) -> str:
+        """Fetch lyrics as plain text (empty string when missing).
+
+        RU: Получает текст песни (пустая строка, если не найдено).
         """
-        Получить текст песни
-
-        Args:
-            artist: Имя артиста
-            title: Название песни
-
-        Returns:
-            Текст песни или сообщение об ошибке
-        """
-        url = "https://vibesound.duckdns.org/mini/api/lyrics"
-        params = {"artist": artist, "title": title}
-
         print(f"\n📝 Текст песни: {title} — {artist}")
-        response = self.client.get(url, params=params)
-        data = response.json()
+        try:
+            data = self._get("/api/lyrics", {"artist": artist, "title": title})
+        except httpx.HTTPError as exc:
+            print(f"❌ Ошибка при получении текста: {exc}")
+            return ""
 
-        if data.get('lyrics'):
-            print("✅ Текст найден:")
-            print(data['lyrics'])
-            return data['lyrics']
-        else:
+        lyrics = str(data.get("plainLyrics") or data.get("syncedLyrics") or "")
+        if not data.get("found") or not lyrics:
             print("❌ Текст не найден")
             return ""
 
-    def get_playlist(self, url: str) -> dict:
+        print("✅ Текст найден:")
+        print(lyrics)
+        return lyrics
+
+    def get_playlist(self, url: str) -> dict[str, Any]:
+        """Fetch a playlist by URL or ID.
+
+        RU: Получает плейлист по URL или ID.
         """
-        Получить плейлист
-
-        Args:
-            url: URL плейлиста
-
-        Returns:
-            Словарь с информацией о плейлисте
-        """
-        api_url = "https://vibesound.duckdns.org/mini/api/playlist"
-        params = {"url": url}
-
         print("\n📋 Получение плейлиста")
-        response = self.client.get(api_url, params=params)
-        return response.json()
+        return self._get("/api/playlist", {"url": url})
 
-    def get_home_feed(self) -> dict:
+    def get_home_feed(self) -> dict[str, Any]:
+        """Fetch the home recommendation feed.
+
+        RU: Получает домашнюю ленту рекомендаций.
         """
-        Получить домашнюю ленту с рекомендациями
-
-        Returns:
-            Словарь с рекомендациями
-        """
-        url = "https://vibesound.duckdns.org/mini/api/home"
-
         print("\n🏠 Получение рекомендаций")
-        response = self.client.get(url)
-        return response.json()
+        return self._get("/api/home")
 
-    def close(self):
-        """Закрыть клиент"""
+    def close(self) -> None:
+        """Close the underlying HTTP client.
+
+        RU: Закрывает HTTP-клиент.
+        """
         self.client.close()
         print("\n👋 Плеер закрыт")
 
-    def interactive_mode(self):
-        """Интерактивный режим"""
-        print("\n" + "="*50)
-        print("🎵 VibeSound Mini Player — Интерактивный режим")
-        print("="*50)
+    def __enter__(self) -> SimpleMusicPlayer:
+        """Enter the context manager.
 
-        results: dict | None = None
+        RU: Вход в контекстный менеджер.
+        """
+        return self
+
+    def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
+        """Close the client on context exit.
+
+        RU: Закрывает клиент при выходе из контекста.
+        """
+        self.close()
+
+    def _show_results(self, results: dict[str, Any], limit: int = 5) -> None:
+        """Print the first ``limit`` tracks of a search response.
+
+        RU: Печатает первые ``limit`` треков из ответа поиска.
+        """
+        tracks = results.get("results") or []
+        print(f"\n✅ Найдено треков: {results.get('count', len(tracks))}")
+        for index, track in enumerate(tracks[:limit], 1):
+            print(f"{index}. {track.get('title', 'Unknown')} — {track.get('artist', 'Unknown')}")
+
+    def interactive_mode(self) -> None:
+        """Run the interactive menu loop.
+
+        RU: Запускает интерактивное меню.
+        """
+        print("\n" + "=" * 50)
+        print("🎵 VibeSound Mini Player — Интерактивный режим")
+        print("=" * 50)
+
+        results: dict[str, Any] | None = None
         while True:
             print("\nВыберите действие:")
             print("1. 🔍 Поиск музыки")
-            print("2. 🎵 Воспроизвести трек")
-            print("3. 📥 Скачать трек")
+            print("2. 🎵 Воспроизвести первый результат")
+            print("3. 📥 Скачать первый результат")
             print("4. 🎤 Информация об артисте")
             print("5. 📝 Текст песни")
             print("6. 📋 Получить плейлист")
             print("7. 🏠 Рекомендации")
-            print("8. 🚀 Быстрый поиск")
+            print("8. 🚀 Быстрый поиск и воспроизведение")
             print("0. 🚪 Выход")
 
-            choice = input("\nВаш выбор (0-8): ")
+            choice = input("\nВаш выбор (0-8): ").strip()
 
             if choice == "0":
                 self.close()
                 break
-            elif choice == "1":
-                query = input("Введите поисковый запрос: ")
+            if choice == "1":
+                query = input("Введите поисковый запрос: ").strip()
                 results = self.search(query, limit=5)
-                print(f"\n✅ Найдено треков: {results['count']}")
-                for i, track in enumerate(results['results'][:5], 1):
-                    print(f"{i}. {track['title']} — {track['artist']}")
-
-            elif choice == "2":
-                if results and results['results']:
-                    track_url = results['results'][0]['audio_url']
-                    self.play(track_url)
-                else:
+                self._show_results(results)
+            elif choice in {"2", "3"}:
+                tracks = (results or {}).get("results") or []
+                if not tracks:
                     print("❌ Сначала выполните поиск")
-
-            elif choice == "3":
-                if results and results['results']:
-                    track_url = results['results'][0]['audio_url']
-                    filename = input("Имя файла (Enter для автоматического): ")
-                    self.download(track_url, filename if filename else None)
+                    continue
+                if choice == "2":
+                    self.play(tracks[0])
                 else:
-                    print("❌ Сначала выполните поиск")
-
+                    filename = input("Имя файла (Enter для автоматического): ").strip()
+                    self.download(tracks[0], filename or None)
             elif choice == "4":
-                name = input("Введите имя артиста: ")
-                artist = self.get_artist(name)
+                name = input("Введите имя артиста: ").strip()
+                try:
+                    artist = self.get_artist(name)
+                except httpx.HTTPError as exc:
+                    print(f"❌ Ошибка: {exc}")
+                    continue
                 print(f"\n✅ Артист: {artist.get('name', 'Unknown')}")
-                print(f"✅ Треков: {len(artist.get('tracks', []))}")
-                for i, track in enumerate(artist.get('tracks', [])[:5], 1):
-                    print(f"{i}. {track['title']}")
-
+                print(f"✅ Треков: {len(artist.get('tracks') or [])}")
+                for index, track in enumerate((artist.get("tracks") or [])[:5], 1):
+                    print(f"{index}. {track.get('title', 'Unknown')}")
             elif choice == "5":
-                artist = input("Артист: ")
-                title = input("Название: ")
+                artist = input("Артист: ").strip()
+                title = input("Название: ").strip()
                 self.get_lyrics(artist, title)
-
             elif choice == "6":
-                url = input("URL плейлиста: ")
-                playlist = self.get_playlist(url)
-                print(f"\n✅ Название: {playlist.get('name', 'Unknown')}")
-                print(f"✅ Треков: {len(playlist.get('tracks', []))}")
-
+                url = input("URL плейлиста: ").strip()
+                try:
+                    playlist = self.get_playlist(url)
+                except httpx.HTTPError as exc:
+                    print(f"❌ Ошибка: {exc}")
+                    continue
+                print(f"\n✅ Название: {playlist.get('title', 'Unknown')}")
+                print(f"✅ Треков: {len(playlist.get('tracks') or [])}")
             elif choice == "7":
-                feed = self.get_home_feed()
-                charts = feed.get('charts', [])
+                try:
+                    feed = self.get_home_feed()
+                except httpx.HTTPError as exc:
+                    print(f"❌ Ошибка: {exc}")
+                    continue
+                charts = feed.get("charts") or []
                 print(f"\n✅ Рекомендаций: {len(charts)}")
-                for i, track in enumerate(charts[:5], 1):
-                    print(f"{i}. {track['title']} — {track['artist']}")
-
+                for index, track in enumerate(charts[:5], 1):
+                    print(f"{index}. {track.get('title', 'Unknown')} — "
+                          f"{track.get('artist', 'Unknown')}")
             elif choice == "8":
-                query = input("Поиск: ")
-                results = self.search(query, limit=3)
-                if results['results']:
-                    track = results['results'][0]
-                    print(f"\n✅ {track['title']} — {track['artist']}")
-                    print(f"URL: {track['audio_url']}")
-                    self.play(track['audio_url'])
-
+                query = input("Поиск: ").strip()
+                try:
+                    results = self.search(query, limit=3)
+                except httpx.HTTPError as exc:
+                    print(f"❌ Ошибка: {exc}")
+                    continue
+                tracks = results.get("results") or []
+                if tracks:
+                    self._show_results(results, limit=1)
+                    self.play(tracks[0])
+                else:
+                    print("❌ Ничего не найдено")
             else:
                 print("❌ Неверный выбор")
 
 
-# Пример использования
 if __name__ == "__main__":
-    # Создаем плеер
-    player = SimpleMusicPlayer()
-
-    # Запускаем интерактивный режим
-    player.interactive_mode()
-
-    # Или используем программный режим
-    # player.interactive_mode()
-    # player.close()
+    with SimpleMusicPlayer() as player:
+        player.interactive_mode()

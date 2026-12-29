@@ -1,8 +1,12 @@
-"""Runnable beginner examples for VibeSound Mini API."""
+"""Runnable beginner examples for VibeSound Mini API.
+
+Запускаемые примеры для начинающих: поиск, стрим, артист, текст, плейлист, лента.
+"""
 
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 
 import httpx
 
@@ -10,7 +14,7 @@ BASE_URL = "https://vibesound.duckdns.org/mini"
 TIMEOUT_SECONDS = 15.0
 
 
-def search_music(query: str, limit: int = 5, source: str | None = None) -> dict:
+def search_music(query: str, limit: int = 5, source: str | None = None) -> dict[str, Any]:
     """Search tracks across supported providers."""
     params: dict[str, str | int] = {"q": query, "limit": limit}
     if source:
@@ -21,7 +25,7 @@ def search_music(query: str, limit: int = 5, source: str | None = None) -> dict:
         return response.json()
 
 
-def get_stream_info(track_url: str) -> dict:
+def get_stream_info(track_url: str) -> dict[str, Any]:
     """Resolve a direct stream URL."""
     with httpx.Client(timeout=TIMEOUT_SECONDS) as client:
         response = client.get(f"{BASE_URL}/api/stream", params={"url": track_url})
@@ -29,7 +33,7 @@ def get_stream_info(track_url: str) -> dict:
         return response.json()
 
 
-def get_download_info(track_url: str) -> dict:
+def get_download_info(track_url: str) -> dict[str, Any]:
     """Resolve a direct download URL."""
     with httpx.Client(timeout=TIMEOUT_SECONDS) as client:
         response = client.get(f"{BASE_URL}/api/download", params={"url": track_url})
@@ -37,7 +41,7 @@ def get_download_info(track_url: str) -> dict:
         return response.json()
 
 
-def get_artist_info(name: str, source: str | None = None) -> dict:
+def get_artist_info(name: str, source: str | None = None) -> dict[str, Any]:
     """Fetch artist details from JioSaavn or Audius."""
     params: dict[str, str] = {"name": name}
     if source:
@@ -48,7 +52,7 @@ def get_artist_info(name: str, source: str | None = None) -> dict:
         return response.json()
 
 
-def get_lyrics(artist: str, title: str) -> dict:
+def get_lyrics(artist: str, title: str) -> dict[str, Any]:
     """Fetch track lyrics (LRCLIB with Lyrics.ovh fallback)."""
     with httpx.Client(timeout=TIMEOUT_SECONDS) as client:
         response = client.get(
@@ -59,7 +63,7 @@ def get_lyrics(artist: str, title: str) -> dict:
         return response.json()
 
 
-def get_playlist(playlist_url: str, limit: int = 20) -> dict:
+def get_playlist(playlist_url: str, limit: int = 20) -> dict[str, Any]:
     """Fetch playlist details from Audius or JioSaavn."""
     with httpx.Client(timeout=TIMEOUT_SECONDS) as client:
         response = client.get(
@@ -70,7 +74,7 @@ def get_playlist(playlist_url: str, limit: int = 20) -> dict:
         return response.json()
 
 
-def get_home_feed() -> dict:
+def get_home_feed() -> dict[str, Any]:
     """Fetch trending/popular tracks across primary providers."""
     with httpx.Client(timeout=TIMEOUT_SECONDS) as client:
         response = client.get(f"{BASE_URL}/api/home")
@@ -78,7 +82,7 @@ def get_home_feed() -> dict:
         return response.json()
 
 
-async def async_search_many(queries: list[str], limit: int = 3) -> list[dict]:
+async def async_search_many(queries: list[str], limit: int = 3) -> list[dict[str, Any]]:
     """Run multiple searches concurrently using httpx.AsyncClient."""
     async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
         tasks = [

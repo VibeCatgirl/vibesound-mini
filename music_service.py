@@ -16,6 +16,7 @@ from music_utils import BoundedCache, enrich_missing_covers, rank_and_deduplicat
 from providers import (
     HTTP_TIMEOUT_SECONDS,
     SUPPORTED_SOURCES,
+    YOUTUBE_SOURCE_ALIASES,
     detect_source_from_url,
     get_audius_artist,
     get_audius_playlist,
@@ -85,7 +86,7 @@ async def search_music(
     clean_query = query.strip()
     if source:
         normalized = source.strip().lower()
-        if normalized in ("youtube", "yt", "ytmusic", "youtube_music"):
+        if normalized in YOUTUBE_SOURCE_ALIASES:
             raise MusicServiceError("YouTube source is disabled in this project.")
         if normalized not in SUPPORTED_SOURCES:
             raise MusicServiceError(
@@ -115,7 +116,7 @@ async def search_music(
     errors: dict[str, str] = {}
     used_sources: list[str] = []
 
-    for src, outcome in zip(targets, raw_outcomes, strict=False):
+    for src, outcome in zip(targets, raw_outcomes, strict=True):
         if isinstance(outcome, Exception):
             errors[src] = str(outcome)
         else:
@@ -187,7 +188,7 @@ async def fetch_playlist(url_or_id: str, limit: int = 100) -> dict[str, Any]:
 
 async def fetch_artist(name: str, source: str | None = None) -> dict[str, Any]:
     """Fetch artist details and tracks from JioSaavn or Audius."""
-    if source and source.strip().lower() in ("youtube", "yt", "ytmusic", "youtube_music"):
+    if source and source.strip().lower() in YOUTUBE_SOURCE_ALIASES:
         raise MusicServiceError("YouTube source is disabled in this project.")
 
     targets = [source.strip().lower()] if source else ["jiosaavn", "audius"]
@@ -324,7 +325,7 @@ async def fetch_home_feed(limit: int = 20) -> dict[str, Any]:
     charts: list[dict[str, Any]] = []
     sources: list[str] = []
     errors: dict[str, str] = {}
-    for src, outcome in zip(PRIMARY_SEARCH_SOURCES, outcomes, strict=False):
+    for src, outcome in zip(PRIMARY_SEARCH_SOURCES, outcomes, strict=True):
         if isinstance(outcome, Exception):
             errors[src] = str(outcome)
         else:

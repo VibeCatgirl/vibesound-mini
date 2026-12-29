@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import html
 import re
 import time
@@ -91,16 +92,19 @@ def calculate_relevance(query: str, artist: str, title: str) -> float:
     if q_norm in combined:
         score += 70.0
 
-    combined_matches = sum(1 for w in q_words if w in combined)
+    matched_words = 0
     for word in q_words:
         escaped = re.escape(word)
+        if word in combined:
+            matched_words += 1
         if re.search(rf"\b{escaped}\b", a_norm):
             score += 25.0
         if re.search(rf"\b{escaped}\b", t_norm):
             score += 20.0
 
-    if combined_matches < len(q_words):
-        score -= (len(q_words) - combined_matches) * 60.0
+    missing_words = len(q_words) - matched_words
+    if missing_words:
+        score -= missing_words * 60.0
     else:
         score += 50.0
 
@@ -139,8 +143,15 @@ def rank_and_deduplicate(
 
 
 def generate_fallback_cover(artist: str, title: str) -> str:
-    """Generate a deterministic SVG cover art data URL."""
-    hue = abs(hash(f"{artist} {title}")) % 360
+    """Generate a deterministic SVG cover art data URL.
+
+    The hue is derived from a stable MD5 digest so the same track always gets
+    the same artwork across processes (``hash()`` is randomized per process).
+
+    RU: Детерминированная SVG-обложка; оттенок зависит от стабильного MD5.
+    """
+    digest = hashlib.md5(f"{artist} {title}".encode(), usedforsecurity=False)
+    hue = int(digest.hexdigest()[:8], 16) % 360
     initials = html.escape((artist[:1] + title[:1]).upper() or "♫")
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">'
@@ -175,8 +186,8 @@ async def fetch_itunes_cover(client: httpx.AsyncClient, term: str) -> str:
         results = resp.json().get("results") or []
         if results and results[0].get("artworkUrl100"):
             return str(results[0]["artworkUrl100"]).replace("100x100bb", "600x600bb")
-    except Exception:
-        pass
+    except (httpx.HTTPError, ValueError, TypeError, AttributeError, KeyError):
+        return ""
     return ""
 
 
@@ -201,8 +212,8 @@ async def fetch_deezer_cover(client: httpx.AsyncClient, term: str) -> str:
                 or ""
             )
             return str(art)
-    except Exception:
-        pass
+    except (httpx.HTTPError, ValueError, TypeError, AttributeError, KeyError):
+        return ""
     return ""
 
 
@@ -249,7 +260,7 @@ async def enrich_missing_covers(tracks: list[dict[str, Any]], max_items: int = 1
             ],
             return_exceptions=True,
         )
-        for track, cover in zip(missing, covers, strict=False):
+        for track, cover in zip(missing, covers, strict=True):
             if isinstance(cover, str) and cover:
                 track["cover_url"] = cover
             else:

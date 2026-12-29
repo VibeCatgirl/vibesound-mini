@@ -52,6 +52,7 @@ CORS_ORIGINS=*
 ├── music_service.py    # Orchestration layer: search, playlists, artists, lyrics
 ├── music_utils.py        # Utilities: LRU cache, relevance ranking, deduplication, covers
 ├── providers.py         # HTTP/HTML adapters for music sources
+├── api_client.py         # Synchronous VibeSoundClient wrapper for examples
 ├── tests/
 │   └── test_api.py        # Automated test suite
 ├── docs/
@@ -78,6 +79,9 @@ CORS_ORIGINS=*
 ├── examples/
 │   ├── simple_examples.py
 │   ├── simple_api_client.py
+│   ├── simple_httpx.py
+│   ├── simple_requests.py
+│   ├── download_track.py
 │   ├── player.py
 │   └── README.md
 ├── pyproject.toml      # Python project config (pytest, ruff)

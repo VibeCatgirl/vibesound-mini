@@ -10,7 +10,7 @@ from Crypto.Cipher import DES
 from Crypto.Util.Padding import pad
 from fastapi.testclient import TestClient
 
-from app import create_app
+from app import _http_error, create_app
 from config import Settings
 from music_service import LYRICS_CACHE, SEARCH_CACHE, MusicServiceError
 from music_utils import BoundedCache, generate_fallback_cover, rank_and_deduplicate
@@ -183,6 +183,22 @@ def test_parsers_ranking_cache_and_svg_cover() -> None:
     assert cache.get("b") is None
 
     assert generate_fallback_cover("Queen", "Killer").startswith("data:image/svg+xml;utf8,")
+
+
+def test_http_error_mapping_is_consistent() -> None:
+    assert _http_error(MusicServiceError("YouTube source is disabled")).status_code == 400
+    assert _http_error(MusicServiceError("Unsupported source 'x'")).status_code == 400
+    supported = MusicServiceError("Artist lookup is supported for jiosaavn/audius")
+    assert _http_error(supported).status_code == 400
+    assert _http_error(MusicServiceError("Artist 'nobody' not found")).status_code == 404
+    assert _http_error(MusicServiceError("upstream unreachable")).status_code == 502
+
+
+def test_fallback_cover_is_deterministic() -> None:
+    first = generate_fallback_cover("Queen", "Killer")
+    assert first == generate_fallback_cover("Queen", "Killer")
+    assert first.startswith("data:image/svg+xml;utf8,")
+    assert first != generate_fallback_cover("Queen", "Killer Queen")
 
 
 def test_search_aggregates_and_caches() -> None:

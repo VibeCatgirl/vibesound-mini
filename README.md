@@ -29,6 +29,7 @@ YouTube / `yt-dlp` / `ytmusicapi` are disabled.
 - `providers.py` — JioSaavn, Audius, Muzofond, DriveMusic, Hitmos, Archive.org, CCMixter adapters
 - `music_service.py` — search/home/playlist/artist/lyrics orchestration and caching
 - `music_utils.py` — LRU cache, relevance ranking, deduplication, cover art enrichment
+- `api_client.py` — synchronous `VibeSoundClient` wrapper used by the examples
 - `tests/test_api.py` — automated test suite
 - `examples/` — simple code examples for beginners
 - `docs/` — comprehensive documentation
@@ -46,6 +47,7 @@ params = {"q": "queen", "limit": 5}
 
 with httpx.Client() as client:
     response = client.get(url, params=params)
+    response.raise_for_status()
     results = response.json()
 
 print(f"Найдено треков: {results['count']}")

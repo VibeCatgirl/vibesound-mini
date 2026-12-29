@@ -140,7 +140,8 @@ class VibeSoundClient:
 
         Args:
             url: Audio URL
-            redirect: If True, returns redirect response (default: False)
+            redirect: If True, ask the API for a 302 and return its target
+                without downloading the audio (default: False)
 
         Returns:
             Dictionary with stream information
@@ -151,8 +152,17 @@ class VibeSoundClient:
             >>> print(stream["audio_url"])
         """
         params = {"url": url, "redirect": redirect}
-        response = self.session.get(f"{self.base_url}/api/stream", params=params)
+        response = self.session.get(
+            f"{self.base_url}/api/stream",
+            params=params,
+            allow_redirects=not redirect,
+        )
         response.raise_for_status()
+        if redirect:
+            return {
+                "status": "redirect",
+                "audio_url": response.headers.get("Location", ""),
+            }
         return response.json()
 
     def get_download_url(self, url: str) -> dict[str, Any]:
@@ -289,7 +299,7 @@ def get_stream_url(url: str, redirect: bool = False) -> dict[str, Any]:
 
     Args:
         url: Audio URL
-        redirect: If True, returns redirect response
+        redirect: If True, ask the API for a 302 and return its target
 
     Returns:
         Stream information
