@@ -55,10 +55,35 @@ CORS_ORIGINS=*
 ├── tests/
 │   └── test_api.py        # Automated test suite
 ├── docs/
-│   └── index.html       # Documentation site
+│   ├── website/         # Документация сайта
+│   │   ├── index.html          # Главная страница
+│   │   ├── api.html            # Документация API
+│   │   ├── quickstart.html      # Быстрый старт
+│   │   ├── examples.html      # Примеры кода
+│   │   ├── deployment.html    # Деплоймент
+│   │   ├── faq.html            # FAQ
+│   │   ├── 404.html            # Страница 404
+│   │   ├── robots.txt          # Для SEO
+│   │   ├── sitemap.xml         # Карта сайта
+│   │   ├── .nojekyll           # Для GitHub Pages
+│   │   ├── favicon.ico        # Иконка
+│   │   ├── styles.css          # Стили
+│   │   └── js/
+│   │       └── main.js        # JavaScript
+│   ├── index.html       # Документация (старая)
+│   ├── BEGINNER_GUIDE.md  # Руководство для начинающих
+│   ├── STARTER_GUIDE.md  # Полное руководство
+│   ├── DEPLOYMENT.md     # Инструкция по деплою
+│   └── WEBSITE_SETUP.md  # Настройка GitHub Pages
+├── examples/
+│   ├── simple_examples.py
+│   ├── simple_api_client.py
+│   ├── player.py
+│   └── README.md
 ├── pyproject.toml      # Python project config (pytest, ruff)
 ├── requirements.txt      # Dependencies
-└── Dockerfile          # Docker image
+├── Dockerfile          # Docker image
+└── AGENTS.md            # Документация для разработчиков
 ```
 
 ## Architecture & Control Flow

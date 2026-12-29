@@ -1,0 +1,213 @@
+<!-- Created by: Эли Кэт (Eli Cat) -->
+<!-- Date: 2026-12-29 -->
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Примеры кода — VibeSound Mini</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="js/main.js" defer></script>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <nav>
+                <div class="logo">
+                    <h1>VibeSound Mini</h1>
+                    <p>Free, Ad-Free Music API</p>
+                </div>
+                <ul class="nav-links">
+                    <li><a href="index.html">Главная</a></li>
+                    <li><a href="api.html">API</a></li>
+                    <li><a href="quickstart.html">Быстрый старт</a></li>
+                    <li><a href="examples.html">Примеры</a></li>
+                    <li><a href="deployment.html">Деплой</a></li>
+                    <li><a href="faq.html">FAQ</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <section class="examples-section">
+        <div class="container">
+            <h2>Простейшая интеграция API</h2>
+            <p class="section-intro">Два минимальных варианта подключения к <code>https://vibesound.duckdns.org/mini</code> без лишних зависимостей: через <code>httpx</code> и через <code>requests</code>.</p>
+
+            <div class="two-col-examples">
+                <div class="example-card">
+                    <h3>httpx (sync)</h3>
+                    <p><code>pip install httpx</code></p>
+                    <pre><code>import httpx
+
+BASE_URL = "https://vibesound.duckdns.org/mini"
+
+with httpx.Client(base_url=BASE_URL, timeout=15) as client:
+    resp = client.get("/api/search", params={"q": "queen", "limit": 5})
+    resp.raise_for_status()
+    data = resp.json()
+
+for track in data["results"]:
+    print(f"- {track['artist']} — {track['title']} ({track['source']})")</code></pre>
+                </div>
+
+                <div class="example-card">
+                    <h3>httpx (async)</h3>
+                    <p>Подходит для FastAPI, Telegram-ботов и asyncio-приложений.</p>
+                    <pre><code>import asyncio
+import httpx
+
+BASE_URL = "https://vibesound.duckdns.org/mini"
+
+async def main() -> None:
+    async with httpx.AsyncClient(base_url=BASE_URL, timeout=15) as client:
+        resp = await client.get("/api/search", params={"q": "queen", "limit": 5})
+        resp.raise_for_status()
+        for track in resp.json()["results"]:
+            print(f"- {track['artist']} — {track['title']}")
+
+asyncio.run(main())</code></pre>
+                </div>
+
+                <div class="example-card">
+                    <h3>requests (sync)</h3>
+                    <p><code>pip install requests</code></p>
+                    <pre><code>import requests
+
+BASE_URL = "https://vibesound.duckdns.org/mini"
+
+with requests.Session() as session:
+    resp = session.get(
+        f"{BASE_URL}/api/search",
+        params={"q": "queen", "limit": 5},
+        timeout=15,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+
+for track in data["results"]:
+    print(f"- {track['artist']} — {track['title']} ({track['source']})")</code></pre>
+                </div>
+
+                <div class="example-card">
+                    <h3>requests (текст песни + health)</h3>
+                    <p>Проверка доступности и получение текста через <code>/api/lyrics</code>.</p>
+                    <pre><code>import requests
+
+BASE_URL = "https://vibesound.duckdns.org/mini"
+
+health = requests.get(f"{BASE_URL}/health", timeout=10).json()
+print("Status:", health["status"])
+
+lyrics = requests.get(
+    f"{BASE_URL}/api/lyrics",
+    params={"artist": "Queen", "title": "Bohemian Rhapsody"},
+    timeout=15,
+).json()
+if lyrics.get("found"):
+    print(lyrics["plainLyrics"][:300])</code></pre>
+                </div>
+            </div>
+
+            <h2>Другие эндпоинты</h2>
+            <div class="examples-grid">
+                <div class="example-card">
+                    <h3>Поиск по источнику</h3>
+                    <pre><code>import httpx
+
+data = httpx.get(
+    "https://vibesound.duckdns.org/mini/api/search",
+    params={"q": "queen", "source": "jiosaavn", "limit": 5},
+    timeout=15,
+).json()
+print(data["count"], "tracks")</code></pre>
+                </div>
+
+                <div class="example-card">
+                    <h3>Плейлист</h3>
+                    <pre><code>import requests
+
+playlist = requests.get(
+    "https://vibesound.duckdns.org/mini/api/playlist",
+    params={"url": "https://audius.co/...", "limit": 10},
+    timeout=15,
+).json()
+print(playlist["title"], len(playlist["tracks"]))</code></pre>
+                </div>
+
+                <div class="example-card">
+                    <h3>Артист</h3>
+                    <pre><code>import httpx
+
+artist = httpx.get(
+    "https://vibesound.duckdns.org/mini/api/artist",
+    params={"name": "Queen"},
+    timeout=15,
+).json()
+print(artist["name"], len(artist.get("tracks", [])))</code></pre>
+                </div>
+
+                <div class="example-card">
+                    <h3>Stream / Download</h3>
+                    <pre><code>import requests
+
+url = "https://example.com/track.mp3"
+info = requests.get(
+    "https://vibesound.duckdns.org/mini/api/download",
+    params={"url": url},
+    timeout=15,
+).json()
+print(info["status"], info["audio_url"])</code></pre>
+                </div>
+
+                <div class="example-card">
+                    <h3>Главная лента</h3>
+                    <pre><code>import httpx
+
+feed = httpx.get(
+    "https://vibesound.duckdns.org/mini/api/home",
+    timeout=15,
+).json()
+for track in feed.get("charts", [])[:5]:
+    print(f"- {track['artist']} — {track['title']}")</code></pre>
+                </div>
+            </div>
+
+            <p class="section-intro">Полные рабочие скрипты: <code>examples/simple_httpx.py</code>, <code>examples/simple_requests.py</code> и <code>examples/simple_api_client.py</code>.</p>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>VibeSound Mini</h3>
+                    <p>Free, ad-free music API</p>
+                </div>
+                <div class="footer-section">
+                    <h3>Документация</h3>
+                    <ul>
+                        <li><a href="api.html">API Reference</a></li>
+                        <li><a href="quickstart.html">Quick Start</a></li>
+                        <li><a href="examples.html">Examples</a></li>
+                        <li><a href="deployment.html">Deployment</a></li>
+                        <li><a href="faq.html">FAQ</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>Ресурсы</h3>
+                    <ul>
+                        <li><a href="https://github.com/VibeCatgirl/vibesound-mini">GitHub</a></li>
+                        <li><a href="https://vibecatgirl.github.io/vibesound-mini/">Документация</a></li>
+                        <li><a href="https://vibesound.duckdns.org/mini/health">Health Check</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>© 2026 Эли Кэт (Eli Cat). MIT License.</p>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

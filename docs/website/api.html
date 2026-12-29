@@ -1,0 +1,187 @@
+<!-- Created by: Эли Кэт (Eli Cat) -->
+<!-- Date: 2026-12-29 -->
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Reference — VibeSound Mini</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="js/main.js" defer></script>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <nav>
+                <div class="logo">
+                    <h1>VibeSound Mini</h1>
+                    <p>Free, Ad-Free Music API</p>
+                </div>
+                <ul class="nav-links">
+                    <li><a href="index.html">Главная</a></li>
+                    <li><a href="api.html">API</a></li>
+                    <li><a href="quickstart.html">Быстрый старт</a></li>
+                    <li><a href="examples.html">Примеры</a></li>
+                    <li><a href="deployment.html">Деплой</a></li>
+                    <li><a href="faq.html">FAQ</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <section class="api-docs">
+        <div class="container">
+            <h2>API Reference</h2>
+
+            <div class="api-docs-content">
+                <div class="doc-section">
+                    <h3>Base URL и аутентификация</h3>
+                    <p>API публичный, ключи и токены не требуются. Все ответы возвращаются в JSON (кроме <code>/api/stream?redirect=true</code>, который отвечает <code>302 Redirect</code>).</p>
+                    <pre><code>https://vibesound.duckdns.org/mini</code></pre>
+                </div>
+
+                <div class="doc-section">
+                    <h3>Эндпоинты</h3>
+                    <div class="table-scroll">
+                        <table class="endpoint-table">
+                            <thead>
+                                <tr>
+                                    <th>Метод / Путь</th>
+                                    <th>Параметры</th>
+                                    <th>Описание</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><code>GET /</code></td>
+                                    <td>—</td>
+                                    <td>Информация о сервисе, версии и списке источников</td>
+                                </tr>
+                                <tr>
+                                    <td><code>GET /health</code></td>
+                                    <td>—</td>
+                                    <td>Проверка состояния сервера</td>
+                                </tr>
+                                <tr>
+                                    <td><code>GET /api/search</code></td>
+                                    <td><code>q</code> (обязат.), <code>limit</code> (1–50, по умолч. 20), <code>offset</code> (≥0), <code>source</code> (опционально)</td>
+                                    <td>Поиск треков с ранжированием и дедупликацией</td>
+                                </tr>
+                                <tr>
+                                    <td><code>GET /api/playlist</code></td>
+                                    <td><code>url</code> (обязат.), <code>limit</code> (1–200, по умолч. 100)</td>
+                                    <td>Получение плейлиста (Audius, JioSaavn)</td>
+                                </tr>
+                                <tr>
+                                    <td><code>GET /api/artist</code></td>
+                                    <td><code>name</code> (обязат.), <code>source</code> (опционально: <code>jiosaavn</code> / <code>audius</code>)</td>
+                                    <td>Информация об артисте и его топ-треки</td>
+                                </tr>
+                                <tr>
+                                    <td><code>GET /api/lyrics</code></td>
+                                    <td><code>artist</code> (обязат.), <code>title</code> (обязат.)</td>
+                                    <td>Текст песни через LRCLIB с fallback на Lyrics.ovh</td>
+                                </tr>
+                                <tr>
+                                    <td><code>GET /api/stream</code></td>
+                                    <td><code>url</code> (обязат.), <code>redirect</code> (bool, по умолч. <code>false</code>)</td>
+                                    <td>JSON со ссылкой на аудио или <code>302</code> редирект</td>
+                                </tr>
+                                <tr>
+                                    <td><code>GET /api/download</code></td>
+                                    <td><code>url</code> (обязат.)</td>
+                                    <td>Прямая ссылка для скачивания аудио (без оплаты)</td>
+                                </tr>
+                                <tr>
+                                    <td><code>GET /api/home</code></td>
+                                    <td>—</td>
+                                    <td>Главная лента рекомендаций и чартов</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="doc-section">
+                    <h3>Пример ответа <code>GET /api/search</code></h3>
+                    <pre><code>{
+  "query": "queen",
+  "count": 1,
+  "results": [
+    {
+      "id": "jiosaavn:12345",
+      "title": "Bohemian Rhapsody",
+      "artist": "Queen",
+      "album": "A Night at the Opera",
+      "duration": "5:55",
+      "cover_url": "https://...",
+      "url": "https://...",
+      "stream_url": "https://...",
+      "play_url": "/api/stream?url=...",
+      "type": "song",
+      "source": "jiosaavn"
+    }
+  ]
+}</code></pre>
+                </div>
+
+                <div class="doc-section">
+                    <h3>Поддерживаемые источники</h3>
+                    <p><code>jiosaavn</code>, <code>muzofond</code>, <code>audius</code>, <code>drivemusic</code>, <code>hitmos</code>, <code>archive</code>, <code>ccmixter</code>. YouTube отключён и возвращает <code>400</code>.</p>
+                </div>
+
+                <div class="doc-section">
+                    <h3>Коды ошибок</h3>
+                    <div class="error-codes">
+                        <div class="error-code">
+                            <span class="code">400</span>
+                            <p>Bad Request — неверные параметры или отключённый источник (YouTube)</p>
+                        </div>
+                        <div class="error-code">
+                            <span class="code">404</span>
+                            <p>Not Found — артист или ресурс не найден</p>
+                        </div>
+                        <div class="error-code">
+                            <span class="code">502</span>
+                            <p>Bad Gateway — временная ошибка внешнего провайдера</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>VibeSound Mini</h3>
+                    <p>Free, ad-free music API</p>
+                </div>
+                <div class="footer-section">
+                    <h3>Документация</h3>
+                    <ul>
+                        <li><a href="api.html">API Reference</a></li>
+                        <li><a href="quickstart.html">Quick Start</a></li>
+                        <li><a href="examples.html">Examples</a></li>
+                        <li><a href="deployment.html">Deployment</a></li>
+                        <li><a href="faq.html">FAQ</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>Ресурсы</h3>
+                    <ul>
+                        <li><a href="https://github.com/VibeCatgirl/vibesound-mini">GitHub</a></li>
+                        <li><a href="https://vibecatgirl.github.io/vibesound-mini/">Документация</a></li>
+                        <li><a href="https://vibesound.duckdns.org/mini/health">Health Check</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>© 2026 Эли Кэт (Eli Cat). MIT License.</p>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

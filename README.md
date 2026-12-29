@@ -83,6 +83,7 @@ python examples/player.py
 
 - **Сайт документации:** https://vibecatgirl.github.io/vibesound-mini/
 - **API Health check:** https://vibesound.duckdns.org/mini/health
+- **GitHub Pages:** https://vibecatgirl.github.io/vibesound-mini/
 
 ## Self-Hosting
 
@@ -129,4 +130,14 @@ ruff check .
 
 ## License
 
-MIT — Copyright (c) 2026 Эли Кэт
+MIT — Copyright (c) 2026 Эли Кэт (Eli Cat)
+
+## Author
+
+**Эли Кэт (Eli Cat)** — Разработчик и автор проекта VibeSound Mini
+
+- GitHub: https://github.com/vibecatgirl
+- Документация: https://vibecatgirl.github.io/vibesound-mini/
+- API: https://vibesound.duckdns.org/mini
+
+Спасибо за использование VibeSound Mini API! 🎵

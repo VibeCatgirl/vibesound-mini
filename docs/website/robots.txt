@@ -1,0 +1,6 @@
+# Created by: Эли Кэт (Eli Cat)
+# Date: 2026-12-29
+
+User-agent: *
+Allow: /
+Sitemap: https://vibecatgirl.github.io/vibesound-mini/sitemap.xml

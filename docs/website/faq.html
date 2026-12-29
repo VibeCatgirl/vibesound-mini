@@ -1,0 +1,117 @@
+<!-- Created by: Эли Кэт (Eli Cat) -->
+<!-- Date: 2026-12-29 -->
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FAQ — VibeSound Mini</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="js/main.js" defer></script>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <nav>
+                <div class="logo">
+                    <h1>VibeSound Mini</h1>
+                    <p>Free, Ad-Free Music API</p>
+                </div>
+                <ul class="nav-links">
+                    <li><a href="index.html">Главная</a></li>
+                    <li><a href="api.html">API</a></li>
+                    <li><a href="quickstart.html">Быстрый старт</a></li>
+                    <li><a href="examples.html">Примеры</a></li>
+                    <li><a href="deployment.html">Деплой</a></li>
+                    <li><a href="faq.html">FAQ</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <section class="faq-section">
+        <div class="container">
+            <h2>Часто задаваемые вопросы</h2>
+
+            <div class="faq-grid">
+                <div class="faq-item">
+                    <h3>Что такое VibeSound Mini?</h3>
+                    <p>Бесплатный музыкальный API без рекламы для поиска, стриминга и скачивания музыки из нескольких источников.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h3>Нужна ли аутентификация или API-ключ?</h3>
+                    <p>Нет. Все эндпоинты открыты и не требуют ключей или подписок.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h3>Какие источники поддерживаются?</h3>
+                    <p>JioSaavn, Muzofond, Audius, DriveMusic, Hitmos, Archive.org и CCMixter.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h3>Почему YouTube отключён?</h3>
+                    <p>Все запросы, связанные с YouTube, намеренно заблокированы и возвращают <code>400</code>.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h3>Что лучше выбрать: httpx или requests?</h3>
+                    <p>Для простого синхронного скрипта подойдут оба. Если нужна асинхронность (<code>async/await</code>) или HTTP/2 — выбирайте <code>httpx</code>.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h3>Какие коды ошибок возвращает API?</h3>
+                    <ul>
+                        <li><strong>400</strong> — неверные параметры или отключённый источник</li>
+                        <li><strong>404</strong> — ресурс не найден</li>
+                        <li><strong>502</strong> — ошибка внешнего провайдера</li>
+                    </ul>
+                </div>
+
+                <div class="faq-item">
+                    <h3>Где посмотреть примеры кода?</h3>
+                    <p>На странице <a href="examples.html">Примеры</a> и в папке <code>examples/</code> репозитория.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h3>Какая лицензия у проекта?</h3>
+                    <p>MIT License — можно свободно использовать, модифицировать и распространять.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>VibeSound Mini</h3>
+                    <p>Free, ad-free music API</p>
+                </div>
+                <div class="footer-section">
+                    <h3>Документация</h3>
+                    <ul>
+                        <li><a href="api.html">API Reference</a></li>
+                        <li><a href="quickstart.html">Quick Start</a></li>
+                        <li><a href="examples.html">Examples</a></li>
+                        <li><a href="deployment.html">Deployment</a></li>
+                        <li><a href="faq.html">FAQ</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>Ресурсы</h3>
+                    <ul>
+                        <li><a href="https://github.com/VibeCatgirl/vibesound-mini">GitHub</a></li>
+                        <li><a href="https://vibecatgirl.github.io/vibesound-mini/">Документация</a></li>
+                        <li><a href="https://vibesound.duckdns.org/mini/health">Health Check</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>© 2026 Эли Кэт (Eli Cat). MIT License.</p>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

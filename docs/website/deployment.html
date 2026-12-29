@@ -1,0 +1,111 @@
+<!-- Created by: Эли Кэт (Eli Cat) -->
+<!-- Date: 2026-12-29 -->
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Деплой — VibeSound Mini</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="js/main.js" defer></script>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <nav>
+                <div class="logo">
+                    <h1>VibeSound Mini</h1>
+                    <p>Free, Ad-Free Music API</p>
+                </div>
+                <ul class="nav-links">
+                    <li><a href="index.html">Главная</a></li>
+                    <li><a href="api.html">API</a></li>
+                    <li><a href="quickstart.html">Быстрый старт</a></li>
+                    <li><a href="examples.html">Примеры</a></li>
+                    <li><a href="deployment.html">Деплой</a></li>
+                    <li><a href="faq.html">FAQ</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <section class="deployment-section">
+        <div class="container">
+            <h2>Deployment Guide</h2>
+
+            <div class="deployment-content">
+                <div class="doc-section">
+                    <h3>1. Локальная разработка</h3>
+                    <pre><code>pip install -r requirements.txt
+cp .env.example .env   # Windows: copy .env.example .env
+python main.py</code></pre>
+                </div>
+
+                <div class="doc-section">
+                    <h3>2. Docker</h3>
+                    <pre><code>docker build -t vibesound-mini .
+docker run -d \
+  --name vibesound-mini \
+  --restart unless-stopped \
+  -p 127.0.0.1:8010:8000 \
+  vibesound-mini</code></pre>
+                </div>
+
+                <div class="doc-section">
+                    <h3>3. VPS (скрипты)</h3>
+                    <pre><code>./setup_vps_user.sh vibesound@your-vps-ip
+./deploy_vps.sh vibesound@your-vps-ip
+./monitor_vps.sh vibesound@your-vps-ip</code></pre>
+                </div>
+
+                <div class="doc-section">
+                    <h3>4. GitHub Pages (сайт документации)</h3>
+                    <p>Сайт автоматически публикуется workflow <code>.github/workflows/pages.yml</code> при пуше в ветку <code>main</code>, если изменены файлы в <code>docs/website/**</code>.</p>
+                    <pre><code># В настройках репозитория GitHub:
+# Settings → Pages → Source: GitHub Actions</code></pre>
+                </div>
+
+                <div class="doc-section">
+                    <h3>5. Переменные окружения</h3>
+                    <pre><code>PORT=8000
+PUBLIC_BASE_URL=https://vibesound.duckdns.org/mini
+CORS_ORIGINS=*</code></pre>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>VibeSound Mini</h3>
+                    <p>Free, ad-free music API</p>
+                </div>
+                <div class="footer-section">
+                    <h3>Документация</h3>
+                    <ul>
+                        <li><a href="api.html">API Reference</a></li>
+                        <li><a href="quickstart.html">Quick Start</a></li>
+                        <li><a href="examples.html">Examples</a></li>
+                        <li><a href="deployment.html">Deployment</a></li>
+                        <li><a href="faq.html">FAQ</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>Ресурсы</h3>
+                    <ul>
+                        <li><a href="https://github.com/VibeCatgirl/vibesound-mini">GitHub</a></li>
+                        <li><a href="https://vibecatgirl.github.io/vibesound-mini/">Документация</a></li>
+                        <li><a href="https://vibesound.duckdns.org/mini/health">Health Check</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>© 2026 Эли Кэт (Eli Cat). MIT License.</p>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
