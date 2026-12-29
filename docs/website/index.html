@@ -1,195 +1,400 @@
 <!-- Created by: Эли Кэт (Eli Cat) -->
+<!-- Date: 2026-12-29 -->
+
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#07111f">
-  <meta name="description" content="VibeSound Mini API — документация для поиска музыки, плейлистов, артистов и текстов песен.">
-  <title>VibeSound Mini — API Documentation</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="js/main.js" defer></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#07080c">
+    <title>VibeSound Mini API — Бесплатный музыкальный API</title>
+    <meta name="description" content="Бесплатный музыкальный API без рекламы: поиск, стриминг, скачивание, плейлисты, артисты и тексты песен из 7 источников. Без API-ключей.">
+    <link rel="icon" href="favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('theme');
+                if (saved === 'light' || saved === 'dark') {
+                    document.documentElement.setAttribute('data-theme', saved);
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <script src="js/main.js" defer></script>
 </head>
-<body class="docs-shell">
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="index.html" aria-label="VibeSound Mini documentation">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M4 14.5V9.5M8 17V7M12 20V4M16 17V7M20 14.5V9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        </span>
-        <span class="brand-name">VibeSound <b>Mini</b></span>
-      </a>
-      <button class="mobile-menu-btn" type="button" aria-label="Открыть меню">☰</button>
-      <label class="search-box" for="docs-search">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <input id="docs-search" type="search" placeholder="Поиск в документации" autocomplete="off">
-        <kbd>⌘ K</kbd>
-      </label>
-      <nav class="topnav" aria-label="Основная навигация">
-        <a href="api.html">API Reference</a>
-        <a href="examples.html">Примеры</a>
-        <a href="https://github.com/VibeCatgirl/vibesound-mini" target="_blank" rel="noopener">GitHub ↗</a>
-      </nav>
-      <button class="theme-toggle" type="button" aria-label="Переключить тему">◐</button>
-    </div>
-  </header>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand" href="index.html" aria-label="VibeSound Mini — на главную">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>
+                </span>
+                <span class="brand-name">VibeSound Mini</span>
+                <span class="brand-tag">API</span>
+            </a>
 
-  <div class="docs-layout">
-    <aside class="sidebar" aria-label="Навигация по документации">
-      <nav class="sidebar-nav">
-        <div class="nav-section">
-          <p class="nav-label">Начало работы</p>
-          <a class="active" href="#overview"><span>01</span>Обзор</a>
-          <a href="quickstart.html"><span>02</span>Быстрый старт</a>
-          <a href="examples.html"><span>03</span>Примеры</a>
-        </div>
-        <div class="nav-section">
-          <p class="nav-label">API Reference</p>
-          <a href="api.html#authentication"><span>GET</span>Аутентификация</a>
-          <a href="api.html#search"><span>GET</span>Поиск музыки</a>
-          <a href="api.html#playlist"><span>GET</span>Плейлисты</a>
-          <a href="api.html#artist"><span>GET</span>Артисты</a>
-          <a href="api.html#lyrics"><span>GET</span>Тексты песен</a>
-          <a href="api.html#stream"><span>GET</span>Стриминг</a>
-          <a href="api.html#health"><span>GET</span>Health check</a>
-        </div>
-        <div class="nav-section">
-          <p class="nav-label">Ресурсы</p>
-          <a href="deployment.html"><span>∞</span>Деплой</a>
-          <a href="faq.html"><span>?</span>FAQ</a>
-        </div>
-      </nav>
-      <div class="sidebar-status">
-        <span class="status-dot"></span>
-        <div><strong>Все системы работают</strong><small>API status: operational</small></div>
-      </div>
-    </aside>
+            <nav aria-label="Основная навигация">
+                <ul class="nav-links" id="nav-links">
+                    <li><a href="index.html" class="active">Главная</a></li>
+                    <li><a href="quickstart.html">Быстрый старт</a></li>
+                    <li><a href="api.html">API</a></li>
+                    <li><a href="examples.html">Примеры</a></li>
+                    <li><a href="deployment.html">Деплой</a></li>
+                    <li><a href="faq.html">FAQ</a></li>
+                </ul>
+            </nav>
 
-    <main class="doc-main">
-      <article class="doc-content" id="overview">
-        <div class="breadcrumbs"><a href="index.html">Документация</a><span>/</span><span>Обзор</span></div>
-        <div class="doc-title-row">
-          <div>
-            <p class="version-chip">API · v4.0.0</p>
-            <h1>VibeSound Mini API</h1>
-          </div>
-          <a class="outline-button" href="https://vibesound.duckdns.org/mini/health" target="_blank" rel="noopener">Открыть API ↗</a>
-        </div>
-        <p class="doc-lead">Единый REST API для поиска музыки, получения плейлистов и артистов, стриминга аудио и загрузки текстов песен.</p>
-
-        <div class="status-strip">
-          <div class="status-strip-main">
-            <span class="status-dot"></span>
-            <strong>Сервис доступен</strong>
-            <code>200 OK</code>
-          </div>
-          <span>Последняя проверка: сейчас</span>
-        </div>
-
-        <section class="doc-section" id="base-url">
-          <h2>Базовый URL</h2>
-          <p>Используйте публичный endpoint для всех запросов. Аутентификация не требуется.</p>
-          <div class="code-panel">
-            <div class="code-panel-head">
-              <span>BASE URL</span>
-              <button class="copy-btn" type="button" data-copy="https://vibesound.duckdns.org/mini">Копировать</button>
+            <div class="nav-actions">
+                <a class="icon-btn" href="https://github.com/VibeCatgirl/vibesound-mini" target="_blank" rel="noopener noreferrer" aria-label="GitHub репозиторий" title="GitHub">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a10.9 10.9 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.2.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+                </a>
+                <button class="icon-btn theme-toggle" type="button" aria-label="Переключить тему">
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+                </button>
+                <button class="icon-btn mobile-menu-btn" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="nav-links">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                </button>
             </div>
-            <pre><code>https://vibesound.duckdns.org/mini</code></pre>
-          </div>
-        </section>
+        </div>
+    </header>
 
-        <section class="doc-section" id="quick-example">
-          <h2>Первый запрос</h2>
-          <p>Поиск трека за один HTTP-запрос:</p>
-          <div class="code-panel">
-            <div class="code-panel-tabs">
-              <div>
-                <button class="code-tab active" type="button">cURL</button>
-                <button class="code-tab" type="button">Python</button>
-                <button class="code-tab" type="button">JavaScript</button>
-              </div>
-              <span>GET</span>
-            </div>
-            <pre><code>curl "https://vibesound.duckdns.org/mini/api/search?q=queen&amp;limit=5"</code></pre>
-          </div>
-        </section>
+    <main>
+        <section class="hero">
+            <div class="hero-bg" aria-hidden="true"></div>
+            <div class="container hero-inner">
+                <div class="hero-copy">
+                    <span class="eyebrow"><span class="status-dot"></span> v4.0.0 · Public API · Без API-ключей</span>
+                    <h1>Музыкальный API <span class="gradient-text">для разработчиков</span></h1>
+                    <p class="hero-lead">VibeSound Mini — бесплатный API без рекламы, ключей и подписок. Поиск, стриминг, плейлисты, артисты и тексты песен из 7 источников в одном JSON-ответе.</p>
+                    <div class="hero-actions">
+                        <a class="btn btn-primary btn-lg" href="quickstart.html">
+                            Быстрый старт
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                        </a>
+                        <a class="btn btn-secondary btn-lg" href="api.html">API Reference</a>
+                    </div>
+                    <div class="hero-stats">
+                        <div class="stat">
+                            <span class="stat-value">7</span>
+                            <span class="stat-label">источников музыки</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-value">9</span>
+                            <span class="stat-label">эндпоинтов</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-value">0</span>
+                            <span class="stat-label">API-ключей</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-value">MIT</span>
+                            <span class="stat-label">открытая лицензия</span>
+                        </div>
+                    </div>
+                </div>
 
-        <section class="doc-section" id="response">
-          <h2>Формат ответа</h2>
-          <p>Все успешные методы возвращают JSON. Время ответа и параметры поиска не зависят от типа клиента.</p>
-          <div class="code-panel response-panel">
-            <div class="code-panel-head">
-              <span>200 application/json</span>
-              <button class="copy-btn" type="button" data-copy='{"query":"queen","count":1,"results":[{"title":"Bohemian Rhapsody","artist":"Queen","source":"jiosaavn"}]}'>Копировать</button>
-            </div>
-            <pre><code>{
+                <div class="hero-panel">
+                    <div class="code-window" data-tabs="hero">
+                        <div class="window-bar">
+                            <div class="window-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+                            <div class="window-tabs" role="tablist" aria-label="Пример запроса и ответа">
+                                <button class="tab-btn active" type="button" role="tab" id="tab-request" aria-controls="panel-request" aria-selected="true" data-tab="request">Запрос</button>
+                                <button class="tab-btn" type="button" role="tab" id="tab-response" aria-controls="panel-response" aria-selected="false" data-tab="response">Ответ</button>
+                            </div>
+                        </div>
+                        <div class="window-panels">
+                            <div id="panel-request" role="tabpanel" aria-labelledby="tab-request" data-tab-panel="request">
+<pre data-lang="bash"><code>curl "https://vibesound.duckdns.org/mini/api/search?q=queen&amp;limit=1"</code></pre>
+                            </div>
+                            <div id="panel-response" role="tabpanel" aria-labelledby="tab-response" data-tab-panel="response" hidden>
+<pre data-lang="json"><code>{
   "query": "queen",
   "count": 1,
   "results": [
     {
-      "id": "jiosaavn:12345",
       "title": "Bohemian Rhapsody",
       "artist": "Queen",
+      "duration": "5:55",
       "source": "jiosaavn",
-      "stream_url": "https://...",
-      "cover_url": "https://..."
+      "play_url": "/api/stream?url=..."
     }
-  ]
+  ],
+  "sources": ["jiosaavn", "muzofond", "audius"],
+  "cached": false
 }</code></pre>
-          </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </section>
 
-        <section class="doc-section" id="endpoints">
-          <h2>Основные эндпоинты</h2>
-          <div class="endpoint-list">
-            <a class="endpoint-row" href="api.html#search">
-              <span class="method get">GET</span>
-              <code>/api/search</code>
-              <p>Поиск треков по источникам</p>
-              <span class="row-arrow">→</span>
-            </a>
-            <a class="endpoint-row" href="api.html#playlist">
-              <span class="method get">GET</span>
-              <code>/api/playlist</code>
-              <p>Получить плейлист</p>
-              <span class="row-arrow">→</span>
-            </a>
-            <a class="endpoint-row" href="api.html#artist">
-              <span class="method get">GET</span>
-              <code>/api/artist</code>
-              <p>Профиль и треки артиста</p>
-              <span class="row-arrow">→</span>
-            </a>
-            <a class="endpoint-row" href="api.html#lyrics">
-              <span class="method get">GET</span>
-              <code>/api/lyrics</code>
-              <p>Текст песни</p>
-              <span class="row-arrow">→</span>
-            </a>
-            <a class="endpoint-row" href="api.html#stream">
-              <span class="method get">GET</span>
-              <code>/api/stream</code>
-              <p>Прямая ссылка на аудио</p>
-              <span class="row-arrow">→</span>
-            </a>
-          </div>
+        <section class="section" id="features">
+            <div class="container">
+                <div class="section-head">
+                    <span class="section-kicker">Возможности</span>
+                    <h2>Всё, что нужно для музыкального приложения</h2>
+                    <p>Один HTTP-клиент и никакой авторизации. API агрегирует несколько источников и возвращает единый формат трека.</p>
+                </div>
+                <div class="feature-grid">
+                    <article class="card feature-card">
+                        <div class="feature-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 4.5-9 4.5-9-4.5L12 2Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 17.5 9 4.5 9-4.5"/></svg>
+                        </div>
+                        <h3>Много источников</h3>
+                        <p>JioSaavn, Muzofond, Audius, DriveMusic, Hitmos, Archive.org и CCMixter — поиск идёт параллельно по всем.</p>
+                    </article>
+                    <article class="card feature-card">
+                        <div class="feature-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>
+                        </div>
+                        <h3>Быстрый поиск</h3>
+                        <p>Параллельные запросы к провайдерам, ранжирование релевантности и дедупликация по артисту и названию.</p>
+                    </article>
+                    <article class="card feature-card">
+                        <div class="feature-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+                        </div>
+                        <h3>Без рекламы и ключей</h3>
+                        <p>Открытые эндпоинты без авторизации, подписок, лимитов по ключу и платных ограничений.</p>
+                    </article>
+                    <article class="card feature-card">
+                        <div class="feature-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg>
+                        </div>
+                        <h3>Обложки и метаданные</h3>
+                        <p>Обложки подтягиваются из iTunes и Deezer, а для каждого трека доступны альбом, длительность и источник.</p>
+                    </article>
+                    <article class="card feature-card">
+                        <div class="feature-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+                        </div>
+                        <h3>Тексты песен</h3>
+                        <p>Эндпоинт <code>/api/lyrics</code> получает текст из LRCLIB с автоматическим fallback на Lyrics.ovh.</p>
+                    </article>
+                    <article class="card feature-card">
+                        <div class="feature-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/></svg>
+                        </div>
+                        <h3>Свой сервер</h3>
+                        <p>Запуск локально, в Docker или на VPS. Настройки порта, публичного URL и CORS — через <code>.env</code>.</p>
+                    </article>
+                </div>
+            </div>
         </section>
 
-        <div class="doc-pagination">
-          <span></span>
-          <a href="quickstart.html"><small>Далее</small><strong>Быстрый старт →</strong></a>
-        </div>
-      </article>
+        <section class="section section-alt" id="endpoints">
+            <div class="container">
+                <div class="section-head">
+                    <span class="section-kicker">API</span>
+                    <h2>Эндпоинты</h2>
+                    <p>Базовый URL: <code>https://vibesound.duckdns.org/mini</code>. Подробные параметры и примеры ответов — в <a href="api.html">API Reference</a>.</p>
+                </div>
+                <div class="endpoint-list">
+                    <a class="endpoint-item" href="api.html#search">
+                        <span class="method">GET</span>
+                        <span class="endpoint-info">
+                            <span class="endpoint-path">/api/search</span>
+                            <span class="endpoint-desc">Поиск треков по всем источникам или выбранному</span>
+                        </span>
+                        <span class="endpoint-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+                    </a>
+                    <a class="endpoint-item" href="api.html#stream">
+                        <span class="method">GET</span>
+                        <span class="endpoint-info">
+                            <span class="endpoint-path">/api/stream</span>
+                            <span class="endpoint-desc">Ссылка на аудио или 302-редирект на поток</span>
+                        </span>
+                        <span class="endpoint-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+                    </a>
+                    <a class="endpoint-item" href="api.html#download">
+                        <span class="method">GET</span>
+                        <span class="endpoint-info">
+                            <span class="endpoint-path">/api/download</span>
+                            <span class="endpoint-desc">Прямая ссылка для скачивания аудио</span>
+                        </span>
+                        <span class="endpoint-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+                    </a>
+                    <a class="endpoint-item" href="api.html#playlist">
+                        <span class="method">GET</span>
+                        <span class="endpoint-info">
+                            <span class="endpoint-path">/api/playlist</span>
+                            <span class="endpoint-desc">Треки плейлиста Audius или JioSaavn</span>
+                        </span>
+                        <span class="endpoint-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+                    </a>
+                    <a class="endpoint-item" href="api.html#artist">
+                        <span class="method">GET</span>
+                        <span class="endpoint-info">
+                            <span class="endpoint-path">/api/artist</span>
+                            <span class="endpoint-desc">Информация об артисте и его треки</span>
+                        </span>
+                        <span class="endpoint-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+                    </a>
+                    <a class="endpoint-item" href="api.html#lyrics">
+                        <span class="method">GET</span>
+                        <span class="endpoint-info">
+                            <span class="endpoint-path">/api/lyrics</span>
+                            <span class="endpoint-desc">Текст песни через LRCLIB и Lyrics.ovh</span>
+                        </span>
+                        <span class="endpoint-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+                    </a>
+                    <a class="endpoint-item" href="api.html#home">
+                        <span class="method">GET</span>
+                        <span class="endpoint-info">
+                            <span class="endpoint-path">/api/home</span>
+                            <span class="endpoint-desc">Рекомендации и чарты главной ленты</span>
+                        </span>
+                        <span class="endpoint-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+                    </a>
+                    <a class="endpoint-item" href="api.html#health">
+                        <span class="method">GET</span>
+                        <span class="endpoint-info">
+                            <span class="endpoint-path">/health</span>
+                            <span class="endpoint-desc">Проверка доступности сервера</span>
+                        </span>
+                        <span class="endpoint-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+                    </a>
+                </div>
+                <div class="section-links">
+                    <a href="api.html">Полная документация API <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+                </div>
+            </div>
+        </section>
 
-      <aside class="toc" aria-label="На этой странице">
-        <p>На этой странице</p>
-        <a class="active" href="#overview">Обзор</a>
-        <a href="#base-url">Базовый URL</a>
-        <a href="#quick-example">Первый запрос</a>
-        <a href="#response">Формат ответа</a>
-        <a href="#endpoints">Эндпоинты</a>
-      </aside>
+        <section class="section" id="integration">
+            <div class="container">
+                <div class="section-head">
+                    <span class="section-kicker">Интеграция</span>
+                    <h2>Пять строк до первого трека</h2>
+                    <p>Установите <code>httpx</code> или <code>requests</code> и отправьте GET-запрос к публичному API.</p>
+                </div>
+                <div class="grid-2">
+                    <div class="code-card">
+                        <h3>httpx <span class="endpoint-tag">рекомендуется</span></h3>
+                        <p>Поддерживает синхронный и асинхронный режимы, HTTP/2.</p>
+<pre data-lang="python"><code>import httpx
+
+r = httpx.get(
+    "https://vibesound.duckdns.org/mini/api/search",
+    params={"q": "queen", "limit": 5},
+    timeout=15,
+)
+r.raise_for_status()
+
+for track in r.json()["results"]:
+    print(f"{track['artist']} — {track['title']}")</code></pre>
+                    </div>
+                    <div class="code-card">
+                        <h3>requests</h3>
+                        <p>Классический синхронный клиент без лишних зависимостей.</p>
+<pre data-lang="python"><code>import requests
+
+r = requests.get(
+    "https://vibesound.duckdns.org/mini/api/search",
+    params={"q": "queen", "limit": 5},
+    timeout=15,
+)
+r.raise_for_status()
+
+for track in r.json()["results"]:
+    print(f"{track['artist']} — {track['title']}")</code></pre>
+                    </div>
+                </div>
+                <div class="section-links">
+                    <a href="examples.html">Все примеры кода <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+                    <a href="quickstart.html">Быстрый старт и локальный запуск <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+                </div>
+            </div>
+        </section>
+
+        <section class="section section-alt" id="sources">
+            <div class="container">
+                <div class="section-head">
+                    <span class="section-kicker">Источники</span>
+                    <h2>7 музыкальных источников</h2>
+                    <p>Укажите параметр <code>source</code>, чтобы искать только в одном из них.</p>
+                </div>
+                <div class="chip-row">
+                    <span class="chip">jiosaavn</span>
+                    <span class="chip">muzofond</span>
+                    <span class="chip">audius</span>
+                    <span class="chip">drivemusic</span>
+                    <span class="chip">hitmos</span>
+                    <span class="chip">archive</span>
+                    <span class="chip">ccmixter</span>
+                </div>
+                <div class="callout warn callout-centered">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+                    <p><strong>YouTube отключён.</strong> Запросы с источниками <code>youtube</code>, <code>yt</code>, <code>ytmusic</code> и ссылками YouTube возвращают <code>400</code>.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="container">
+                <div class="cta-banner">
+                    <h2>Готовы сделать первый запрос?</h2>
+                    <p>Публичный API уже доступен — без регистрации, ключей и оплаты. Или разверните собственный экземпляр за пару минут.</p>
+                    <div class="cta-actions">
+                        <a class="btn btn-primary btn-lg" href="quickstart.html">Начать работу</a>
+                        <a class="btn btn-secondary btn-lg" href="deployment.html">Инструкция по деплою</a>
+                    </div>
+                </div>
+            </div>
+        </section>
     </main>
-  </div>
+
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <a class="brand" href="index.html">
+                        <span class="brand-mark" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>
+                        </span>
+                        <span class="brand-name">VibeSound Mini</span>
+                    </a>
+                    <p>Бесплатный музыкальный API без рекламы, ключей и подписок. Поиск, стриминг, плейлисты и тексты песен.</p>
+                    <a class="footer-status" href="https://vibesound.duckdns.org/mini/health" target="_blank" rel="noopener noreferrer"><span class="status-dot"></span> Проверить статус API</a>
+                </div>
+                <div class="footer-col">
+                    <h4>Документация</h4>
+                    <ul>
+                        <li><a href="quickstart.html">Быстрый старт</a></li>
+                        <li><a href="api.html">API Reference</a></li>
+                        <li><a href="examples.html">Примеры</a></li>
+                        <li><a href="deployment.html">Деплой</a></li>
+                        <li><a href="faq.html">FAQ</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Эндпоинты</h4>
+                    <ul>
+                        <li><a href="api.html#search">/api/search</a></li>
+                        <li><a href="api.html#stream">/api/stream</a></li>
+                        <li><a href="api.html#lyrics">/api/lyrics</a></li>
+                        <li><a href="api.html#home">/api/home</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Ресурсы</h4>
+                    <ul>
+                        <li><a href="https://github.com/VibeCatgirl/vibesound-mini" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+                        <li><a href="https://vibecatgirl.github.io/vibesound-mini/" target="_blank" rel="noopener noreferrer">Документация</a></li>
+                        <li><a href="https://vibesound.duckdns.org/mini" target="_blank" rel="noopener noreferrer">Public API</a></li>
+                        <li><a href="https://vibesound.duckdns.org/mini/docs" target="_blank" rel="noopener noreferrer">Swagger UI</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>© 2026 Эли Кэт (Eli Cat). MIT License.</p>
+                <span>free · ad-free · open</span>
+            </div>
+        </div>
+    </footer>
 </body>
 </html>

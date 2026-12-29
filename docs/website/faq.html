@@ -2,114 +2,309 @@
 <!-- Date: 2026-12-29 -->
 
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#07080c">
     <title>FAQ — VibeSound Mini</title>
+    <meta name="description" content="Часто задаваемые вопросы о VibeSound Mini API: источники, авторизация, лимиты, ошибки, клиенты и лицензия.">
+    <link rel="icon" href="favicon.ico" type="image/x-icon">
     <link rel="stylesheet" href="styles.css">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('theme');
+                if (saved === 'light' || saved === 'dark') {
+                    document.documentElement.setAttribute('data-theme', saved);
+                }
+            } catch (e) {}
+        })();
+    </script>
     <script src="js/main.js" defer></script>
 </head>
 <body>
-    <header>
-        <div class="container">
-            <nav>
-                <div class="logo">
-                    <h1>VibeSound Mini</h1>
-                    <p>Free, Ad-Free Music API</p>
-                </div>
-                <ul class="nav-links">
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand" href="index.html" aria-label="VibeSound Mini — на главную">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>
+                </span>
+                <span class="brand-name">VibeSound Mini</span>
+                <span class="brand-tag">API</span>
+            </a>
+
+            <nav aria-label="Основная навигация">
+                <ul class="nav-links" id="nav-links">
                     <li><a href="index.html">Главная</a></li>
-                    <li><a href="api.html">API</a></li>
                     <li><a href="quickstart.html">Быстрый старт</a></li>
+                    <li><a href="api.html">API</a></li>
                     <li><a href="examples.html">Примеры</a></li>
                     <li><a href="deployment.html">Деплой</a></li>
-                    <li><a href="faq.html">FAQ</a></li>
+                    <li><a href="faq.html" class="active">FAQ</a></li>
                 </ul>
             </nav>
+
+            <div class="nav-actions">
+                <a class="icon-btn" href="https://github.com/VibeCatgirl/vibesound-mini" target="_blank" rel="noopener noreferrer" aria-label="GitHub репозиторий" title="GitHub">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a10.9 10.9 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.2.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+                </a>
+                <button class="icon-btn theme-toggle" type="button" aria-label="Переключить тему">
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+                </button>
+                <button class="icon-btn mobile-menu-btn" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="nav-links">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                </button>
+            </div>
         </div>
     </header>
 
-    <section class="faq-section">
+    <main class="page">
         <div class="container">
-            <h2>Часто задаваемые вопросы</h2>
+            <div class="page-head">
+                <nav class="breadcrumbs" aria-label="Хлебные крошки">
+                    <a href="index.html">Документация</a>
+                    <span aria-hidden="true">/</span>
+                    <span>FAQ</span>
+                </nav>
+                <h1>Часто задаваемые вопросы</h1>
+                <p class="page-lead">Короткие ответы о работе VibeSound Mini API: авторизация, источники, клиенты, ошибки и лицензия.</p>
+            </div>
 
-            <div class="faq-grid">
-                <div class="faq-item">
-                    <h3>Что такое VibeSound Mini?</h3>
-                    <p>Бесплатный музыкальный API без рекламы для поиска, стриминга и скачивания музыки из нескольких источников.</p>
-                </div>
+            <div class="docs-layout">
+                <aside class="sidebar">
+                    <nav class="sidebar-nav" aria-label="Содержание страницы">
+                        <p class="sidebar-title">На этой странице</p>
+                        <ul class="toc">
+                            <li><a href="#general">Общие вопросы</a></li>
+                            <li><a href="#sources">Источники</a></li>
+                            <li><a href="#clients">Клиенты и примеры</a></li>
+                            <li><a href="#errors">Ошибки</a></li>
+                            <li><a href="#license">Лицензия</a></li>
+                        </ul>
 
-                <div class="faq-item">
-                    <h3>Нужна ли аутентификация или API-ключ?</h3>
-                    <p>Нет. Все эндпоинты открыты и не требуют ключей или подписок.</p>
-                </div>
+                        <p class="sidebar-title">Документация</p>
+                        <ul class="sidebar-links">
+                            <li><a href="quickstart.html">Быстрый старт</a></li>
+                            <li><a href="api.html">API Reference</a></li>
+                            <li><a href="examples.html">Примеры</a></li>
+                            <li><a href="deployment.html">Деплой</a></li>
+                            <li><a href="faq.html" class="active">FAQ</a></li>
+                        </ul>
+                    </nav>
+                </aside>
 
-                <div class="faq-item">
-                    <h3>Какие источники поддерживаются?</h3>
-                    <p>JioSaavn, Muzofond, Audius, DriveMusic, Hitmos, Archive.org и CCMixter.</p>
-                </div>
+                <div class="docs-content">
+                    <section class="doc-section" id="general">
+                        <h2>Общие вопросы</h2>
+                        <div class="faq-list">
+                            <details class="faq-item" open>
+                                <summary>
+                                    <span>Что такое VibeSound Mini?</span>
+                                    <svg class="faq-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                </summary>
+                                <div class="faq-body">
+                                    <p>Бесплатный музыкальный API без рекламы для поиска, стриминга и скачивания музыки из нескольких источников. Проект не использует базу данных, платежи и рекламные вставки.</p>
+                                </div>
+                            </details>
 
-                <div class="faq-item">
-                    <h3>Почему YouTube отключён?</h3>
-                    <p>Все запросы, связанные с YouTube, намеренно заблокированы и возвращают <code>400</code>.</p>
-                </div>
+                            <details class="faq-item">
+                                <summary>
+                                    <span>Нужна ли аутентификация или API-ключ?</span>
+                                    <svg class="faq-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                </summary>
+                                <div class="faq-body">
+                                    <p>Нет. Все эндпоинты открыты и не требуют ключей, токенов или подписок. Достаточно отправить HTTP-запрос на базовый URL <code>https://vibesound.duckdns.org/mini</code>.</p>
+                                </div>
+                            </details>
 
-                <div class="faq-item">
-                    <h3>Что лучше выбрать: httpx или requests?</h3>
-                    <p>Для простого синхронного скрипта подойдут оба. Если нужна асинхронность (<code>async/await</code>) или HTTP/2 — выбирайте <code>httpx</code>.</p>
-                </div>
+                            <details class="faq-item">
+                                <summary>
+                                    <span>Можно ли запустить API у себя?</span>
+                                    <svg class="faq-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                </summary>
+                                <div class="faq-body">
+                                    <p>Да. Проект запускается локально через <code>python main.py</code>, в Docker или на VPS. Подробные инструкции — на странице <a href="deployment.html">Деплой</a> и в разделе <a href="quickstart.html#self-host">Быстрый старт</a>.</p>
+                                </div>
+                            </details>
+                        </div>
+                    </section>
 
-                <div class="faq-item">
-                    <h3>Какие коды ошибок возвращает API?</h3>
-                    <ul>
-                        <li><strong>400</strong> — неверные параметры или отключённый источник</li>
-                        <li><strong>404</strong> — ресурс не найден</li>
-                        <li><strong>502</strong> — ошибка внешнего провайдера</li>
-                    </ul>
-                </div>
+                    <section class="doc-section" id="sources">
+                        <h2>Источники</h2>
+                        <div class="faq-list">
+                            <details class="faq-item">
+                                <summary>
+                                    <span>Какие источники поддерживаются?</span>
+                                    <svg class="faq-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                </summary>
+                                <div class="faq-body">
+                                    <p>JioSaavn, Muzofond, Audius, DriveMusic, Hitmos, Archive.org и CCMixter. Для поиска в одном источнике передайте его имя в параметре <code>source</code> эндпоинта <a href="api.html#search"><code>/api/search</code></a>.</p>
+                                </div>
+                            </details>
 
-                <div class="faq-item">
-                    <h3>Где посмотреть примеры кода?</h3>
-                    <p>На странице <a href="examples.html">Примеры</a> и в папке <code>examples/</code> репозитория.</p>
-                </div>
+                            <details class="faq-item">
+                                <summary>
+                                    <span>Почему YouTube отключён?</span>
+                                    <svg class="faq-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                </summary>
+                                <div class="faq-body">
+                                    <p>Все запросы, связанные с YouTube, намеренно заблокированы: источники <code>youtube</code>, <code>yt</code>, <code>ytmusic</code>, <code>youtube_music</code> и ссылки YouTube возвращают <code>400</code>. Это поведение зафиксировано в тестах проекта.</p>
+                                </div>
+                            </details>
 
-                <div class="faq-item">
-                    <h3>Какая лицензия у проекта?</h3>
-                    <p>MIT License — можно свободно использовать, модифицировать и распространять.</p>
+                            <details class="faq-item">
+                                <summary>
+                                    <span>Почему поиск иногда возвращает Archive.org?</span>
+                                    <svg class="faq-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                </summary>
+                                <div class="faq-body">
+                                    <p>Archive.org автоматически подключается, когда в запросе встречаются OST-ключевые слова: <code>ost</code>, <code>soundtrack</code>, <code>саундтрек</code>, <code>novel</code>, <code>новелл</code>, <code>visual novel</code> или <code>anime</code>.</p>
+                                </div>
+                            </details>
+                        </div>
+                    </section>
+
+                    <section class="doc-section" id="clients">
+                        <h2>Клиенты и примеры</h2>
+                        <div class="faq-list">
+                            <details class="faq-item">
+                                <summary>
+                                    <span>Что лучше выбрать: httpx или requests?</span>
+                                    <svg class="faq-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                </summary>
+                                <div class="faq-body">
+                                    <p>Для простого синхронного скрипта подойдут оба. Если нужна асинхронность (<code>async/await</code>) или HTTP/2 — выбирайте <code>httpx</code>. Примеры для обоих клиентов есть на странице <a href="examples.html">Примеры</a>.</p>
+                                </div>
+                            </details>
+
+                            <details class="faq-item">
+                                <summary>
+                                    <span>Где посмотреть примеры кода?</span>
+                                    <svg class="faq-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                </summary>
+                                <div class="faq-body">
+                                    <p>На странице <a href="examples.html">Примеры</a> и в папке <code>examples/</code> репозитория: <code>simple_httpx.py</code>, <code>simple_requests.py</code>, <code>simple_api_client.py</code>.</p>
+                                </div>
+                            </details>
+
+                            <details class="faq-item">
+                                <summary>
+                                    <span>Что возвращает ошибка API?</span>
+                                    <svg class="faq-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                </summary>
+                                <div class="faq-body">
+                                    <p>Ответ в формате JSON с полем <code>detail</code>, например <code>{"detail": "YouTube source is disabled in this project."}</code>. Полный список кодов — в разделе <a href="api.html#errors">Коды ошибок</a>.</p>
+                                </div>
+                            </details>
+                        </div>
+                    </section>
+
+                    <section class="doc-section" id="errors">
+                        <h2>Ошибки</h2>
+                        <div class="faq-list">
+                            <details class="faq-item">
+                                <summary>
+                                    <span>Какие коды ошибок возвращает API?</span>
+                                    <svg class="faq-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                </summary>
+                                <div class="faq-body">
+                                    <ul>
+                                        <li><strong>400</strong> — неверные параметры или отключённый источник.</li>
+                                        <li><strong>404</strong> — артист или ресурс не найден.</li>
+                                        <li><strong>502</strong> — временная ошибка внешнего провайдера.</li>
+                                    </ul>
+                                </div>
+                            </details>
+
+                            <details class="faq-item">
+                                <summary>
+                                    <span>Получил 502 — что делать?</span>
+                                    <svg class="faq-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                </summary>
+                                <div class="faq-body">
+                                    <p>Код <code>502</code> означает, что внешний музыкальный провайдер не ответил или вернул ошибку. Повторите запрос позже или укажите другой источник в параметре <code>source</code>. Некоторые провайдеры могут быть недоступны с отдельных IP-адресов.</p>
+                                </div>
+                            </details>
+                        </div>
+                    </section>
+
+                    <section class="doc-section" id="license">
+                        <h2>Лицензия</h2>
+                        <div class="faq-list">
+                            <details class="faq-item">
+                                <summary>
+                                    <span>Какая лицензия у проекта?</span>
+                                    <svg class="faq-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                </summary>
+                                <div class="faq-body">
+                                    <p>MIT License — код можно свободно использовать, модифицировать и распространять, в том числе в коммерческих проектах, при сохранении текста лицензии.</p>
+                                </div>
+                            </details>
+
+                            <details class="faq-item">
+                                <summary>
+                                    <span>Где найти исходный код?</span>
+                                    <svg class="faq-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                </summary>
+                                <div class="faq-body">
+                                    <p>Репозиторий на GitHub: <a href="https://github.com/VibeCatgirl/vibesound-mini" target="_blank" rel="noopener noreferrer">github.com/VibeCatgirl/vibesound-mini</a>.</p>
+                                </div>
+                            </details>
+                        </div>
+                    </section>
                 </div>
             </div>
         </div>
-    </section>
+    </main>
 
-    <footer>
+    <footer class="site-footer">
         <div class="container">
-            <div class="footer-content">
-                <div class="footer-section">
-                    <h3>VibeSound Mini</h3>
-                    <p>Free, ad-free music API</p>
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <a class="brand" href="index.html">
+                        <span class="brand-mark" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>
+                        </span>
+                        <span class="brand-name">VibeSound Mini</span>
+                    </a>
+                    <p>Бесплатный музыкальный API без рекламы, ключей и подписок. Поиск, стриминг, плейлисты и тексты песен.</p>
+                    <a class="footer-status" href="https://vibesound.duckdns.org/mini/health" target="_blank" rel="noopener noreferrer"><span class="status-dot"></span> Проверить статус API</a>
                 </div>
-                <div class="footer-section">
-                    <h3>Документация</h3>
+                <div class="footer-col">
+                    <h4>Документация</h4>
                     <ul>
+                        <li><a href="quickstart.html">Быстрый старт</a></li>
                         <li><a href="api.html">API Reference</a></li>
-                        <li><a href="quickstart.html">Quick Start</a></li>
-                        <li><a href="examples.html">Examples</a></li>
-                        <li><a href="deployment.html">Deployment</a></li>
+                        <li><a href="examples.html">Примеры</a></li>
+                        <li><a href="deployment.html">Деплой</a></li>
                         <li><a href="faq.html">FAQ</a></li>
                     </ul>
                 </div>
-                <div class="footer-section">
-                    <h3>Ресурсы</h3>
+                <div class="footer-col">
+                    <h4>Эндпоинты</h4>
                     <ul>
-                        <li><a href="https://github.com/VibeCatgirl/vibesound-mini">GitHub</a></li>
-                        <li><a href="https://vibecatgirl.github.io/vibesound-mini/">Документация</a></li>
-                        <li><a href="https://vibesound.duckdns.org/mini/health">Health Check</a></li>
+                        <li><a href="api.html#search">/api/search</a></li>
+                        <li><a href="api.html#stream">/api/stream</a></li>
+                        <li><a href="api.html#lyrics">/api/lyrics</a></li>
+                        <li><a href="api.html#home">/api/home</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Ресурсы</h4>
+                    <ul>
+                        <li><a href="https://github.com/VibeCatgirl/vibesound-mini" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+                        <li><a href="https://vibecatgirl.github.io/vibesound-mini/" target="_blank" rel="noopener noreferrer">Документация</a></li>
+                        <li><a href="https://vibesound.duckdns.org/mini" target="_blank" rel="noopener noreferrer">Public API</a></li>
+                        <li><a href="https://vibesound.duckdns.org/mini/docs" target="_blank" rel="noopener noreferrer">Swagger UI</a></li>
                     </ul>
                 </div>
             </div>
             <div class="footer-bottom">
                 <p>© 2026 Эли Кэт (Eli Cat). MIT License.</p>
+                <span>free · ad-free · open</span>
             </div>
         </div>
     </footer>
