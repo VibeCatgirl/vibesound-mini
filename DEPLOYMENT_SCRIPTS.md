@@ -4,6 +4,22 @@
 
 ## 📁 Скрипты
 
+### `publish_vps.sh` — фактическая публикация на продовый VPS
+
+Запускает локальные проверки (`ruff`, `pytest`), затем на сервере делает
+`git pull`, пересобирает Docker-образ и перезапускает контейнер.
+
+Actual production publish: runs local checks, then pulls, rebuilds Docker and
+restarts the container on the VPS.
+
+```bash
+./publish_vps.sh            # ssh alias "vibesound"
+./publish_vps.sh root@host  # explicit target
+```
+
+Defaults: `/opt/vibesound-mini`, container `vibesound-mini`,
+bind `127.0.0.1:8010` (Nginx proxies `/mini/`).
+
 ### `deploy_vps.sh`
 Полный деплой на VPS с использованием systemd.
 
