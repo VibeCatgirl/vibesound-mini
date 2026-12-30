@@ -57,6 +57,7 @@ class BoundedCache:
 
 
 COVER_CACHE = BoundedCache(maxsize=500, ttl_seconds=3600.0)
+DURATION_CACHE = BoundedCache(maxsize=1000, ttl_seconds=3600.0)
 
 
 def normalize_text(text: str) -> str:
@@ -174,10 +175,21 @@ def generate_fallback_cover(artist: str, title: str) -> str:
     return f"data:image/svg+xml;utf8,{quote(svg)}"
 
 
-async def fetch_itunes_cover(client: httpx.AsyncClient, term: str) -> str:
-    """Query Apple iTunes Search API for 600x600 artwork."""
-    if not term:
+def _format_secs(seconds: int | float | None) -> str:
+    try:
+        total = int(round(float(seconds or 0)))
+    except (TypeError, ValueError):
         return ""
+    if total <= 0:
+        return ""
+    mins, secs = divmod(total, 60)
+    return f"{mins}:{secs:02d}"
+
+
+async def fetch_itunes_meta(client: httpx.AsyncClient, term: str) -> tuple[str, int]:
+    """Query Apple iTunes Search API for artwork URL and track duration in seconds."""
+    if not term:
+        return "", 0
     try:
         resp = await client.get(
             "https://itunes.apple.com/search",
@@ -185,19 +197,33 @@ async def fetch_itunes_cover(client: httpx.AsyncClient, term: str) -> str:
             timeout=HTTP_TIMEOUT_SECONDS,
         )
         if resp.status_code != 200:
-            return ""
+            return "", 0
         results = resp.json().get("results") or []
-        if results and results[0].get("artworkUrl100"):
-            return str(results[0]["artworkUrl100"]).replace("100x100bb", "600x600bb")
+        if results:
+            item = results[0]
+            art = (
+                str(item["artworkUrl100"]).replace("100x100bb", "600x600bb")
+                if item.get("artworkUrl100")
+                else ""
+            )
+            dur_ms = item.get("trackTimeMillis")
+            dur = int(round(float(dur_ms) / 1000.0)) if dur_ms else 0
+            return art, max(0, dur)
     except (httpx.HTTPError, ValueError, TypeError, AttributeError, KeyError):
-        return ""
-    return ""
+        return "", 0
+    return "", 0
 
 
-async def fetch_deezer_cover(client: httpx.AsyncClient, term: str) -> str:
-    """Query Deezer Search API for high-res album artwork."""
+async def fetch_itunes_cover(client: httpx.AsyncClient, term: str) -> str:
+    """Query Apple iTunes Search API for 600x600 artwork."""
+    art, _dur = await fetch_itunes_meta(client, term)
+    return art
+
+
+async def fetch_deezer_meta(client: httpx.AsyncClient, term: str) -> tuple[str, int]:
+    """Query Deezer Search API for album artwork URL and track duration in seconds."""
     if not term:
-        return ""
+        return "", 0
     try:
         resp = await client.get(
             "https://api.deezer.com/search",
@@ -205,67 +231,100 @@ async def fetch_deezer_cover(client: httpx.AsyncClient, term: str) -> str:
             timeout=HTTP_TIMEOUT_SECONDS,
         )
         if resp.status_code != 200:
-            return ""
+            return "", 0
         items = resp.json().get("data") or []
         if items:
-            album = items[0].get("album") or {}
+            item = items[0]
+            album = item.get("album") or {}
             art = (
                 album.get("cover_xl")
                 or album.get("cover_big")
                 or album.get("cover_medium")
                 or ""
             )
-            return str(art)
+            raw_dur = item.get("duration")
+            dur = int(round(float(raw_dur))) if raw_dur else 0
+            return str(art), max(0, dur)
     except (httpx.HTTPError, ValueError, TypeError, AttributeError, KeyError):
-        return ""
-    return ""
+        return "", 0
+    return "", 0
 
 
-async def fetch_cover_art(artist: str, title: str) -> str:
-    """Resolve artwork from cache, Deezer/iTunes in parallel, or SVG fallback."""
+async def fetch_deezer_cover(client: httpx.AsyncClient, term: str) -> str:
+    """Query Deezer Search API for high-res album artwork."""
+    art, _dur = await fetch_deezer_meta(client, term)
+    return art
+
+
+async def fetch_track_meta(artist: str, title: str) -> tuple[str, int]:
+    """Resolve artwork URL and duration (seconds) from cache or Deezer/iTunes."""
     key = f"{artist.lower().strip()}::{title.lower().strip()}"
-    cached = COVER_CACHE.get(key)
-    if cached:
-        return str(cached)
+    cached_cover = COVER_CACHE.get(key)
+    cached_dur = DURATION_CACHE.get(key)
+    if cached_cover and cached_dur is not None:
+        return str(cached_cover), int(cached_dur)
 
     clean_artist = re.sub(r"\s*\(.*?\)", "", artist).strip()
     clean_title = re.sub(r"\s*\(.*?\)", "", title).strip()
     term = f"{clean_artist} {clean_title}".strip() or clean_artist
 
-    art_url = ""
+    art_url = str(cached_cover) if cached_cover else ""
+    dur_sec = int(cached_dur) if cached_dur is not None else 0
     if term:
         client = get_http_client()
-        deezer_art, itunes_art = await asyncio.gather(
-            fetch_deezer_cover(client, term),
-            fetch_itunes_cover(client, term),
+        deezer_res, itunes_res = await asyncio.gather(
+            fetch_deezer_meta(client, term),
+            fetch_itunes_meta(client, term),
             return_exceptions=True,
         )
-        for candidate in (deezer_art, itunes_art):
-            if isinstance(candidate, str) and candidate.startswith("http"):
-                art_url = candidate
-                break
+        for res in (deezer_res, itunes_res):
+            if isinstance(res, tuple):
+                c_url, c_dur = res
+                if not art_url and isinstance(c_url, str) and c_url.startswith("http"):
+                    art_url = c_url
+                if dur_sec <= 0 and isinstance(c_dur, int) and c_dur > 0:
+                    dur_sec = c_dur
 
     if not art_url:
         art_url = generate_fallback_cover(artist, title)
     COVER_CACHE.set(key, art_url)
+    if dur_sec > 0:
+        DURATION_CACHE.set(key, dur_sec)
+    return art_url, dur_sec
+
+
+async def fetch_cover_art(artist: str, title: str) -> str:
+    """Resolve artwork from cache, Deezer/iTunes in parallel, or SVG fallback."""
+    art_url, _dur = await fetch_track_meta(artist, title)
     return art_url
 
 
-async def enrich_missing_covers(tracks: list[dict[str, Any]], max_items: int = 12) -> None:
-    """Populate missing cover_url values in parallel."""
-    missing = [t for t in tracks[:max_items] if not t.get("cover_url")]
+def _is_missing_duration(track: dict[str, Any]) -> bool:
+    dur = str(track.get("duration") or "").strip()
+    return not dur or dur == "0:00"
+
+
+async def enrich_missing_covers(tracks: list[dict[str, Any]], max_items: int = 15) -> None:
+    """Populate missing cover_url and duration values in parallel."""
+    missing = [
+        t for t in tracks[:max_items] if not t.get("cover_url") or _is_missing_duration(t)
+    ]
     if missing:
-        covers = await asyncio.gather(
+        metas = await asyncio.gather(
             *[
-                fetch_cover_art(str(t.get("artist") or ""), str(t.get("title") or ""))
+                fetch_track_meta(str(t.get("artist") or ""), str(t.get("title") or ""))
                 for t in missing
             ],
             return_exceptions=True,
         )
-        for track, cover in zip(missing, covers, strict=True):
-            if isinstance(cover, str) and cover:
-                track["cover_url"] = cover
-            else:
+        for track, meta in zip(missing, metas, strict=True):
+            if isinstance(meta, tuple):
+                cover, dur_sec = meta
+                if not track.get("cover_url") and isinstance(cover, str) and cover:
+                    track["cover_url"] = cover
+                if _is_missing_duration(track) and dur_sec > 0:
+                    track["duration"] = _format_secs(dur_sec)
+            elif not track.get("cover_url"):
                 track["cover_url"] = generate_fallback_cover(
                     str(track.get("artist") or ""), str(track.get("title") or "")
                 )
