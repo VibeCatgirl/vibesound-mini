@@ -306,6 +306,79 @@ async def fetch_artist(name: str, source: str | None = None) -> dict[str, Any]:
     raise MusicServiceError(f"Artist '{name}' not found")
 
 
+async def _fetch_lrclib_search(
+    client: httpx.AsyncClient, artist: str, title: str
+) -> dict[str, Any] | None:
+    resp = await client.get(
+        "https://lrclib.net/api/search",
+        params={"q": f"{artist} {title}".strip()},
+        timeout=HTTP_TIMEOUT_SECONDS,
+    )
+    if resp.status_code != 200:
+        return None
+    items = resp.json()
+    if not isinstance(items, list):
+        return None
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        plain = str(item.get("plainLyrics") or "")
+        synced = str(item.get("syncedLyrics") or "")
+        if plain or synced:
+            return {
+                "artist": str(item.get("artistName", artist)),
+                "title": str(item.get("trackName", title)),
+                "plainLyrics": plain,
+                "syncedLyrics": synced,
+                "source": "lrclib",
+                "found": True,
+            }
+    return None
+
+
+async def _fetch_netease_lyrics(
+    client: httpx.AsyncClient, artist: str, title: str
+) -> dict[str, Any] | None:
+    """Fetch synced/plain lyrics via NetEase Cloud Music public API."""
+    search_resp = await client.get(
+        "https://music.163.com/api/search/get/web",
+        params={"s": f"{artist} {title}".strip(), "type": "1", "limit": "1"},
+        headers={"Referer": "https://music.163.com/"},
+        timeout=HTTP_TIMEOUT_SECONDS,
+    )
+    if search_resp.status_code != 200:
+        return None
+    songs = ((search_resp.json() or {}).get("result") or {}).get("songs") or []
+    if not songs or not songs[0].get("id"):
+        return None
+    song_id = songs[0]["id"]
+    lyric_resp = await client.get(
+        "https://music.163.com/api/song/lyric",
+        params={"os": "pc", "id": str(song_id), "lv": "-1"},
+        headers={"Referer": "https://music.163.com/"},
+        timeout=HTTP_TIMEOUT_SECONDS,
+    )
+    if lyric_resp.status_code != 200:
+        return None
+    raw_lrc = str(((lyric_resp.json() or {}).get("lrc") or {}).get("lyric") or "").strip()
+    if not raw_lrc:
+        return None
+    import re as _re
+
+    plain_lines = [_re.sub(r"\[[^\]]*\]", "", line).strip() for line in raw_lrc.splitlines()]
+    plain = "\n".join(line for line in plain_lines if line)
+    if not plain:
+        return None
+    return {
+        "artist": artist,
+        "title": title,
+        "plainLyrics": plain,
+        "syncedLyrics": raw_lrc,
+        "source": "netease",
+        "found": True,
+    }
+
+
 async def _fetch_lyrics_ovh(
     client: httpx.AsyncClient, artist: str, title: str
 ) -> dict[str, Any] | None:
@@ -326,7 +399,7 @@ async def _fetch_lyrics_ovh(
 
 
 async def fetch_lyrics(artist: str, title: str) -> dict[str, Any]:
-    """Fetch lyrics from LRCLIB with Lyrics.ovh fallback and caching."""
+    """Fetch lyrics from LRCLIB (get/search), Lyrics.ovh, and NetEase with caching."""
     cache_key = f"{artist.lower().strip()}::{title.lower().strip()}"
     cached = LYRICS_CACHE.get(cache_key)
     if cached is not None:
@@ -356,16 +429,14 @@ async def fetch_lyrics(artist: str, title: str) -> dict[str, Any]:
     except httpx.HTTPError as exc:
         lrclib_error = str(exc)
 
-    try:
-        ovh_result = await _fetch_lyrics_ovh(client, artist, title)
-        if ovh_result is not None:
-            LYRICS_CACHE.set(cache_key, ovh_result)
-            return ovh_result
-    except httpx.HTTPError as exc:
-        if lrclib_error:
-            raise MusicServiceError(
-                f"Lyrics request failed (lrclib: {lrclib_error}; lyrics.ovh: {exc})"
-            ) from exc
+    for fallback_fn in (_fetch_lrclib_search, _fetch_lyrics_ovh, _fetch_netease_lyrics):
+        try:
+            fb_res = await fallback_fn(client, artist, title)
+            if fb_res is not None:
+                LYRICS_CACHE.set(cache_key, fb_res)
+                return fb_res
+        except (httpx.HTTPError, ValueError, TypeError, KeyError):
+            continue
 
     if lrclib_error:
         raise MusicServiceError(f"Lyrics request failed: {lrclib_error}")

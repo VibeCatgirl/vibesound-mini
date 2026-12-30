@@ -271,6 +271,7 @@ def test_lyrics_falls_back_to_lyrics_ovh() -> None:
     mock_client = AsyncMock()
     mock_client.get.side_effect = [
         _make_mock_response(404, {}),
+        _make_mock_response(404, {}),
         _make_mock_response(200, {"lyrics": "We will rock you"}),
     ]
     mock_cm = AsyncMock()

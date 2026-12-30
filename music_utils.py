@@ -256,8 +256,64 @@ async def fetch_deezer_cover(client: httpx.AsyncClient, term: str) -> str:
     return art
 
 
+async def fetch_theaudiodb_meta(
+    client: httpx.AsyncClient, artist: str, title: str
+) -> tuple[str, int]:
+    """Query TheAudioDB free API for track/album artwork and duration."""
+    if not artist or not title:
+        return "", 0
+    try:
+        resp = await client.get(
+            "https://www.theaudiodb.com/api/v1/json/2/searchtrack.php",
+            params={"s": artist, "t": title},
+            timeout=HTTP_TIMEOUT_SECONDS,
+        )
+        if resp.status_code != 200:
+            return "", 0
+        tracks = (resp.json() or {}).get("track") or []
+        if tracks:
+            item = tracks[0]
+            art = str(item.get("strTrackThumb") or item.get("strTrack3DCase") or "")
+            raw_dur = item.get("intDuration")
+            dur = int(round(float(raw_dur) / 1000.0)) if raw_dur else 0
+            return art, max(0, dur)
+    except (httpx.HTTPError, ValueError, TypeError, AttributeError, KeyError):
+        return "", 0
+    return "", 0
+
+
+async def fetch_musicbrainz_meta(
+    client: httpx.AsyncClient, artist: str, title: str
+) -> tuple[str, int]:
+    """Query MusicBrainz + Cover Art Archive for release cover and duration."""
+    if not artist or not title:
+        return "", 0
+    try:
+        query = f'recording:"{title}" AND artist:"{artist}"'
+        resp = await client.get(
+            "https://musicbrainz.org/ws/2/recording/",
+            params={"query": query, "fmt": "json", "limit": "1"},
+            headers={"User-Agent": "VibeSoundMini/4.1 (https://vibesound.duckdns.org)"},
+            timeout=HTTP_TIMEOUT_SECONDS,
+        )
+        if resp.status_code != 200:
+            return "", 0
+        recs = (resp.json() or {}).get("recordings") or []
+        if not recs:
+            return "", 0
+        rec = recs[0]
+        raw_len = rec.get("length")
+        dur = int(round(float(raw_len) / 1000.0)) if raw_len else 0
+        releases = rec.get("releases") or []
+        rel_id = str(releases[0].get("id") or "") if releases else ""
+        art = f"https://coverartarchive.org/release/{rel_id}/front-500" if rel_id else ""
+        return art, max(0, dur)
+    except (httpx.HTTPError, ValueError, TypeError, AttributeError, KeyError):
+        return "", 0
+
+
 async def fetch_track_meta(artist: str, title: str) -> tuple[str, int]:
-    """Resolve artwork URL and duration (seconds) from cache or Deezer/iTunes."""
+    """Resolve artwork URL and duration (seconds) from Deezer, iTunes, TheAudioDB, MusicBrainz."""
     key = f"{artist.lower().strip()}::{title.lower().strip()}"
     cached_cover = COVER_CACHE.get(key)
     cached_dur = DURATION_CACHE.get(key)
@@ -272,18 +328,32 @@ async def fetch_track_meta(artist: str, title: str) -> tuple[str, int]:
     dur_sec = int(cached_dur) if cached_dur is not None else 0
     if term:
         client = get_http_client()
-        deezer_res, itunes_res = await asyncio.gather(
+        primary = await asyncio.gather(
             fetch_deezer_meta(client, term),
             fetch_itunes_meta(client, term),
             return_exceptions=True,
         )
-        for res in (deezer_res, itunes_res):
+        for res in primary:
             if isinstance(res, tuple):
                 c_url, c_dur = res
                 if not art_url and isinstance(c_url, str) and c_url.startswith("http"):
                     art_url = c_url
                 if dur_sec <= 0 and isinstance(c_dur, int) and c_dur > 0:
                     dur_sec = c_dur
+
+        if (not art_url or dur_sec <= 0) and clean_artist and clean_title:
+            secondary = await asyncio.gather(
+                fetch_theaudiodb_meta(client, clean_artist, clean_title),
+                fetch_musicbrainz_meta(client, clean_artist, clean_title),
+                return_exceptions=True,
+            )
+            for res in secondary:
+                if isinstance(res, tuple):
+                    c_url, c_dur = res
+                    if not art_url and isinstance(c_url, str) and c_url.startswith("http"):
+                        art_url = c_url
+                    if dur_sec <= 0 and isinstance(c_dur, int) and c_dur > 0:
+                        dur_sec = c_dur
 
     if not art_url:
         art_url = generate_fallback_cover(artist, title)
