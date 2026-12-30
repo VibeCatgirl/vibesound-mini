@@ -13,7 +13,9 @@ from urllib.parse import quote
 
 import httpx
 
-HTTP_TIMEOUT_SECONDS = 4.0
+from providers.common import get_http_client
+
+HTTP_TIMEOUT_SECONDS = 2.0
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
@@ -180,6 +182,7 @@ async def fetch_itunes_cover(client: httpx.AsyncClient, term: str) -> str:
         resp = await client.get(
             "https://itunes.apple.com/search",
             params={"term": term, "media": "music", "limit": "1"},
+            timeout=HTTP_TIMEOUT_SECONDS,
         )
         if resp.status_code != 200:
             return ""
@@ -199,6 +202,7 @@ async def fetch_deezer_cover(client: httpx.AsyncClient, term: str) -> str:
         resp = await client.get(
             "https://api.deezer.com/search",
             params={"q": term, "limit": "1"},
+            timeout=HTTP_TIMEOUT_SECONDS,
         )
         if resp.status_code != 200:
             return ""
@@ -230,14 +234,12 @@ async def fetch_cover_art(artist: str, title: str) -> str:
 
     art_url = ""
     if term:
-        async with httpx.AsyncClient(
-            timeout=HTTP_TIMEOUT_SECONDS, headers=DEFAULT_HEADERS
-        ) as client:
-            deezer_art, itunes_art = await asyncio.gather(
-                fetch_deezer_cover(client, term),
-                fetch_itunes_cover(client, term),
-                return_exceptions=True,
-            )
+        client = get_http_client()
+        deezer_art, itunes_art = await asyncio.gather(
+            fetch_deezer_cover(client, term),
+            fetch_itunes_cover(client, term),
+            return_exceptions=True,
+        )
         for candidate in (deezer_art, itunes_art):
             if isinstance(candidate, str) and candidate.startswith("http"):
                 art_url = candidate

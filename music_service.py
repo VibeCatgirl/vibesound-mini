@@ -50,8 +50,11 @@ PLAYLIST_CACHE = BoundedCache(maxsize=80, ttl_seconds=600.0)
 LYRICS_CACHE = BoundedCache(maxsize=400, ttl_seconds=3600.0)
 HOME_CACHE = BoundedCache(maxsize=10, ttl_seconds=300.0)
 
-PRIMARY_SEARCH_SOURCES = ("jiosaavn", "muzofond", "audius", "drivemusic", "hitmos", "soundcloud")
+PRIMARY_SEARCH_SOURCES = ("jiosaavn", "muzofond", "audius", "drivemusic", "hitmos")
 OST_KEYWORDS = ("ost", "soundtrack", "саундтрек", "novel", "новелл", "visual novel", "anime")
+SEARCH_PROVIDER_TIMEOUT = 3.5
+SOUNDCLOUD_FALLBACK_THRESHOLD = 5
+COVER_ENRICH_TIMEOUT = 1.5
 
 
 class ProviderCircuitBreaker:
@@ -168,7 +171,10 @@ async def search_music(
 
     raw_outcomes = await asyncio.gather(
         *[
-            _run_provider_search(src, clean_query, per_source_limit, offset)
+            asyncio.wait_for(
+                _run_provider_search(src, clean_query, per_source_limit, offset),
+                timeout=SEARCH_PROVIDER_TIMEOUT if len(targets) > 1 else HTTP_TIMEOUT_SECONDS,
+            )
             for src in active_targets
         ],
         return_exceptions=True,
@@ -180,19 +186,41 @@ async def search_music(
     for src, outcome in zip(active_targets, raw_outcomes, strict=True):
         if isinstance(outcome, Exception):
             PROVIDER_BREAKER.record_failure(src)
-            errors[src] = str(outcome)
+            errors[src] = str(outcome) or type(outcome).__name__
         else:
             PROVIDER_BREAKER.record_success(src)
             used_sources.append(src)
             combined.extend(outcome)
 
-    if not combined and errors and len(errors) == len(targets):
+    # Reserve fallback: call SoundCloud (yt-dlp) only when primary HTTP sources
+    # return too few results, so normal searches stay fast.
+    if (
+        not source
+        and len(combined) < SOUNDCLOUD_FALLBACK_THRESHOLD
+        and not PROVIDER_BREAKER.is_open("soundcloud")
+    ):
+        try:
+            sc_items = await asyncio.wait_for(
+                _run_provider_search("soundcloud", clean_query, per_source_limit, offset),
+                timeout=6.0,
+            )
+            PROVIDER_BREAKER.record_success("soundcloud")
+            used_sources.append("soundcloud")
+            combined.extend(sc_items)
+        except Exception as exc:
+            PROVIDER_BREAKER.record_failure("soundcloud")
+            errors["soundcloud"] = str(exc) or type(exc).__name__
+
+    if not combined and errors and len(errors) >= len(active_targets):
         detail = "; ".join(f"{src}: {msg}" for src, msg in errors.items())
         raise MusicServiceError(f"All music providers failed ({detail})")
 
     ranked = rank_and_deduplicate(clean_query, combined, limit=limit)
     if enrich_covers and ranked:
-        await enrich_missing_covers(ranked)
+        try:
+            await asyncio.wait_for(enrich_missing_covers(ranked), timeout=COVER_ENRICH_TIMEOUT)
+        except TimeoutError:
+            pass
 
     payload = {
         "query": clean_query,
