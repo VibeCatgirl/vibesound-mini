@@ -45,7 +45,7 @@ def test_health_root_and_removed_monetization() -> None:
         root = client.get("/")
         assert root.status_code == 200
         assert root.json()["public_url"] == "https://vibesound.duckdns.org/mini"
-        assert root.json()["version"] == "4.0.0"
+        assert root.json()["version"] == "4.1.0"
 
         health = client.get("/health")
         assert health.status_code == 200
@@ -61,6 +61,7 @@ def test_health_root_and_removed_monetization() -> None:
             "hitmos",
             "archive",
             "ccmixter",
+            "soundcloud",
         ]
 
         # Ads and payments must be gone
@@ -277,9 +278,38 @@ def test_lyrics_falls_back_to_lyrics_ovh() -> None:
     mock_cm.__aexit__.return_value = False
 
     with TestClient(app) as client:
-        with patch("music_service.httpx.AsyncClient", return_value=mock_cm):
+        with patch("music_service.get_http_client", return_value=mock_client):
             resp = client.get("/api/lyrics?artist=Queen&title=WeWillRockYou")
     assert resp.status_code == 200
     body = resp.json()
     assert body["found"] is True
     assert body["source"] == "lyrics.ovh"
+
+
+def test_circuit_breaker_and_is_hls_flag() -> None:
+    from music_service import ProviderCircuitBreaker
+
+    breaker = ProviderCircuitBreaker(failure_threshold=2, cooldown_seconds=60.0)
+    assert not breaker.is_open("hitmos")
+    breaker.record_failure("hitmos")
+    assert not breaker.is_open("hitmos")
+    breaker.record_failure("hitmos")
+    assert breaker.is_open("hitmos")
+    assert breaker.open_providers() == ["hitmos"]
+    breaker.record_success("hitmos")
+    assert not breaker.is_open("hitmos")
+
+    app = create_app(_make_settings())
+    with TestClient(app) as client:
+        hls = client.get(
+            "/api/stream",
+            params={"url": "https://playback.media-streaming.soundcloud.cloud/x/playlist.m3u8?a=1"},
+        )
+        assert hls.status_code == 200
+        assert hls.json()["is_hls"] is True
+        mp3 = client.get(
+            "/api/stream",
+            params={"url": "https://cdn.example.com/track.mp3"},
+        )
+        assert mp3.status_code == 200
+        assert mp3.json()["is_hls"] is False

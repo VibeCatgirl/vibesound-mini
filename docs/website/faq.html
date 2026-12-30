@@ -36,14 +36,16 @@
 
         <h2>Почему YouTube не работает?</h2>
         <p>
-            YouTube, YouTube Music и yt-dlp намеренно отключены. Источники
+            YouTube и YouTube Music намеренно отключены. Источники
             <code>youtube</code>, <code>yt</code>, <code>ytmusic</code> и
             YouTube-ссылки возвращают <code>400</code>.
+            <code>yt-dlp</code> используется только для публичных (не-DRM) треков SoundCloud.
         </p>
 
         <h2>Какие источники поддерживаются?</h2>
         <p>
-            JioSaavn, Audius, Muzofond, DriveMusic, Hitmos, Archive.org и CCMixter.
+            JioSaavn, Audius, Muzofond, DriveMusic, Hitmos, Archive.org, CCMixter и SoundCloud.
+            Для HLS-ссылок (<code>.m3u8</code>) возвращается <code>is_hls: true</code>.
             Плейлисты и артисты — JioSaavn и Audius. Тексты — LRCLIB с fallback на Lyrics.ovh.
         </p>
 

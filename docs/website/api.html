@@ -73,15 +73,21 @@
         <p>Информация об API.</p>
         <pre><code>{
   "name": "VibeSound Mini API",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "public_url": "https://vibesound.duckdns.org/mini",
-  "music_sources": ["jiosaavn", "muzofond", "audius", "drivemusic", "hitmos", "archive", "ccmixter"],
+  "music_sources": ["jiosaavn", "muzofond", "audius", "drivemusic", "hitmos", "archive", "ccmixter", "soundcloud"],
   "youtube_enabled": false
 }</code></pre>
 
         <h2>GET /health</h2>
         <p>Проверка доступности сервиса.</p>
-        <pre><code>{"status": "ok", "public_url": "https://vibesound.duckdns.org/mini", "youtube_enabled": false}</code></pre>
+        <pre><code>{
+  "status": "ok",
+  "public_url": "https://vibesound.duckdns.org/mini",
+  "music_sources": ["jiosaavn", "muzofond", "audius", "drivemusic", "hitmos", "archive", "ccmixter", "soundcloud"],
+  "degraded_sources": [],
+  "youtube_enabled": false
+}</code></pre>
 
         <h2>GET /api/search</h2>
         <table>

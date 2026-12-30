@@ -8,6 +8,7 @@ YouTube / YouTube Music / yt-dlp are explicitly disabled.
 from __future__ import annotations
 
 import asyncio
+import time
 from typing import Any
 
 import httpx
@@ -23,11 +24,14 @@ from providers import (
     get_audius_trending,
     get_drivemusic_home,
     get_hitmos_home,
+    get_http_client,
     get_jiosaavn_artist,
     get_jiosaavn_charts,
     get_jiosaavn_playlist,
     get_muzofond_home,
+    is_hls_url,
     is_youtube_url,
+    resolve_soundcloud_stream,
     search_archive,
     search_audius,
     search_ccmixter,
@@ -35,6 +39,7 @@ from providers import (
     search_hitmos,
     search_jiosaavn,
     search_muzofond,
+    search_soundcloud,
 )
 
 LRCLIB_API_URL = "https://lrclib.net/api/get"
@@ -45,8 +50,53 @@ PLAYLIST_CACHE = BoundedCache(maxsize=80, ttl_seconds=600.0)
 LYRICS_CACHE = BoundedCache(maxsize=400, ttl_seconds=3600.0)
 HOME_CACHE = BoundedCache(maxsize=10, ttl_seconds=300.0)
 
-PRIMARY_SEARCH_SOURCES = ("jiosaavn", "muzofond", "audius", "drivemusic", "hitmos")
+PRIMARY_SEARCH_SOURCES = ("jiosaavn", "muzofond", "audius", "drivemusic", "hitmos", "soundcloud")
 OST_KEYWORDS = ("ost", "soundtrack", "саундтрек", "novel", "новелл", "visual novel", "anime")
+
+
+class ProviderCircuitBreaker:
+    """Lightweight per-provider circuit breaker to skip repeatedly failing sources."""
+
+    def __init__(self, failure_threshold: int = 3, cooldown_seconds: float = 60.0) -> None:
+        self._failure_threshold = failure_threshold
+        self._cooldown_seconds = cooldown_seconds
+        self._failures: dict[str, int] = {}
+        self._open_until: dict[str, float] = {}
+
+    def is_open(self, provider: str) -> bool:
+        """Return True while the provider is temporarily skipped."""
+        until = self._open_until.get(provider)
+        if until is None:
+            return False
+        if time.monotonic() >= until:
+            self._open_until.pop(provider, None)
+            self._failures.pop(provider, None)
+            return False
+        return True
+
+    def record_success(self, provider: str) -> None:
+        """Reset failure counters after a successful call."""
+        self._failures.pop(provider, None)
+        self._open_until.pop(provider, None)
+
+    def record_failure(self, provider: str) -> None:
+        """Increment failure count and open circuit once threshold is reached."""
+        count = self._failures.get(provider, 0) + 1
+        self._failures[provider] = count
+        if count >= self._failure_threshold:
+            self._open_until[provider] = time.monotonic() + self._cooldown_seconds
+
+    def open_providers(self) -> list[str]:
+        """Return providers whose circuit is currently open."""
+        return [name for name in list(self._open_until) if self.is_open(name)]
+
+    def reset(self) -> None:
+        """Clear all breaker state."""
+        self._failures.clear()
+        self._open_until.clear()
+
+
+PROVIDER_BREAKER = ProviderCircuitBreaker(failure_threshold=3, cooldown_seconds=60.0)
 
 
 class MusicServiceError(Exception):
@@ -70,6 +120,8 @@ async def _run_provider_search(
         return await search_archive(query, limit=limit)
     if source == "ccmixter":
         return await search_ccmixter(query, limit=limit)
+    if source == "soundcloud":
+        return await search_soundcloud(query, limit=limit, offset=offset)
     raise MusicServiceError(
         f"Unsupported source '{source}'. Allowed: {', '.join(SUPPORTED_SOURCES)}"
     )
@@ -104,22 +156,33 @@ async def search_music(
         return {**cached, "cached": True}
 
     per_source_limit = limit if len(targets) == 1 else max(8, limit // 2)
+    errors: dict[str, str] = {}
+    active_targets: list[str] = []
+    for src in targets:
+        if len(targets) > 1 and PROVIDER_BREAKER.is_open(src):
+            errors[src] = "circuit open (temporarily skipped)"
+            continue
+        active_targets.append(src)
+    if not active_targets:
+        active_targets = list(targets)
+
     raw_outcomes = await asyncio.gather(
         *[
             _run_provider_search(src, clean_query, per_source_limit, offset)
-            for src in targets
+            for src in active_targets
         ],
         return_exceptions=True,
     )
 
     combined: list[dict[str, Any]] = []
-    errors: dict[str, str] = {}
     used_sources: list[str] = []
 
-    for src, outcome in zip(targets, raw_outcomes, strict=True):
+    for src, outcome in zip(active_targets, raw_outcomes, strict=True):
         if isinstance(outcome, Exception):
+            PROVIDER_BREAKER.record_failure(src)
             errors[src] = str(outcome)
         else:
+            PROVIDER_BREAKER.record_success(src)
             used_sources.append(src)
             combined.extend(outcome)
 
@@ -242,38 +305,39 @@ async def fetch_lyrics(artist: str, title: str) -> dict[str, Any]:
         return cached
 
     lrclib_error: str | None = None
-    async with httpx.AsyncClient(timeout=HTTP_TIMEOUT_SECONDS) as client:
-        try:
-            response = await client.get(
-                LRCLIB_API_URL,
-                params={"artist_name": artist, "track_name": title},
-            )
-            if response.status_code == 200:
-                data = response.json()
-                result = {
-                    "artist": str(data.get("artistName", artist)),
-                    "title": str(data.get("trackName", title)),
-                    "plainLyrics": str(data.get("plainLyrics") or ""),
-                    "syncedLyrics": str(data.get("syncedLyrics") or ""),
-                    "source": "lrclib",
-                    "found": bool(data.get("plainLyrics") or data.get("syncedLyrics")),
-                }
-                if result["found"]:
-                    LYRICS_CACHE.set(cache_key, result)
-                    return result
-        except httpx.HTTPError as exc:
-            lrclib_error = str(exc)
+    client = get_http_client()
+    try:
+        response = await client.get(
+            LRCLIB_API_URL,
+            params={"artist_name": artist, "track_name": title},
+            timeout=HTTP_TIMEOUT_SECONDS,
+        )
+        if response.status_code == 200:
+            data = response.json()
+            result = {
+                "artist": str(data.get("artistName", artist)),
+                "title": str(data.get("trackName", title)),
+                "plainLyrics": str(data.get("plainLyrics") or ""),
+                "syncedLyrics": str(data.get("syncedLyrics") or ""),
+                "source": "lrclib",
+                "found": bool(data.get("plainLyrics") or data.get("syncedLyrics")),
+            }
+            if result["found"]:
+                LYRICS_CACHE.set(cache_key, result)
+                return result
+    except httpx.HTTPError as exc:
+        lrclib_error = str(exc)
 
-        try:
-            ovh_result = await _fetch_lyrics_ovh(client, artist, title)
-            if ovh_result is not None:
-                LYRICS_CACHE.set(cache_key, ovh_result)
-                return ovh_result
-        except httpx.HTTPError as exc:
-            if lrclib_error:
-                raise MusicServiceError(
-                    f"Lyrics request failed (lrclib: {lrclib_error}; lyrics.ovh: {exc})"
-                ) from exc
+    try:
+        ovh_result = await _fetch_lyrics_ovh(client, artist, title)
+        if ovh_result is not None:
+            LYRICS_CACHE.set(cache_key, ovh_result)
+            return ovh_result
+    except httpx.HTTPError as exc:
+        if lrclib_error:
+            raise MusicServiceError(
+                f"Lyrics request failed (lrclib: {lrclib_error}; lyrics.ovh: {exc})"
+            ) from exc
 
     if lrclib_error:
         raise MusicServiceError(f"Lyrics request failed: {lrclib_error}")
@@ -290,19 +354,38 @@ async def fetch_lyrics(artist: str, title: str) -> dict[str, Any]:
 
 async def resolve_audio(url: str) -> dict[str, Any]:
     """Validate and return a direct audio stream URL from supported providers."""
-    if not url.startswith(("https://", "http://")):
+    raw = url.strip()
+    if raw.startswith("sc:"):
+        try:
+            return await resolve_soundcloud_stream(raw)
+        except Exception as exc:
+            raise MusicServiceError(f"SoundCloud resolution failed: {exc}") from exc
+    if not raw.startswith(("https://", "http://")):
         raise MusicServiceError("Stream URL must start with http:// or https://")
-    if is_youtube_url(url):
+    if is_youtube_url(raw):
         raise MusicServiceError("YouTube streaming is disabled in this project.")
 
-    source = detect_source_from_url(url)
-    ext = "mp4" if source == "jiosaavn" else "mp3"
+    source = detect_source_from_url(raw)
+    if (
+        source == "soundcloud"
+        and "sndcdn.com" not in raw.lower()
+        and not is_hls_url(raw)
+        and "media-streaming.soundcloud.cloud" not in raw.lower()
+    ):
+        try:
+            return await resolve_soundcloud_stream(raw)
+        except Exception as exc:
+            raise MusicServiceError(f"SoundCloud resolution failed: {exc}") from exc
+    hls = is_hls_url(raw)
+    ext = "m3u8" if hls else ("mp4" if source == "jiosaavn" else "mp3")
+    mime_type = "application/vnd.apple.mpegurl" if hls else f"audio/{ext}"
     return {
-        "audio_url": url,
-        "source_url": url,
+        "audio_url": raw,
+        "source_url": raw,
         "source": source,
         "ext": ext,
-        "mime_type": f"audio/{ext}",
+        "mime_type": mime_type,
+        "is_hls": hls,
     }
 
 
@@ -313,7 +396,8 @@ async def fetch_home_feed(limit: int = 20) -> dict[str, Any]:
     if cached is not None:
         return cached
 
-    per_source = max(5, limit // len(PRIMARY_SEARCH_SOURCES) + 1)
+    feed_sources = ("jiosaavn", "muzofond", "audius", "drivemusic", "hitmos")
+    per_source = max(5, limit // len(feed_sources) + 1)
     outcomes = await asyncio.gather(
         get_jiosaavn_charts(limit=per_source),
         get_muzofond_home(limit=per_source),
@@ -325,7 +409,7 @@ async def fetch_home_feed(limit: int = 20) -> dict[str, Any]:
     charts: list[dict[str, Any]] = []
     sources: list[str] = []
     errors: dict[str, str] = {}
-    for src, outcome in zip(PRIMARY_SEARCH_SOURCES, outcomes, strict=True):
+    for src, outcome in zip(feed_sources, outcomes, strict=True):
         if isinstance(outcome, Exception):
             errors[src] = str(outcome)
         else:

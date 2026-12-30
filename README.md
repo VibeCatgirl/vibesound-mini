@@ -6,7 +6,7 @@
 
 Self-contained, free, ad-free FastAPI backend for multi-source music search, streaming, downloads, playlists, artists, and lyrics. No database, no ads, no payments.
 
-YouTube / `yt-dlp` / `ytmusicapi` are disabled.
+YouTube / `ytmusicapi` are disabled. `yt-dlp` is used only for public SoundCloud tracks (non-DRM).
 
 ## Music Sources
 
@@ -16,18 +16,19 @@ YouTube / `yt-dlp` / `ytmusicapi` are disabled.
 - **Hitmos** (search, popular)
 - **Archive.org** (OSTs / visual novels / audio collections)
 - **CCMixter** (Creative Commons tracks)
+- **SoundCloud** (public non-DRM tracks via `yt-dlp`; returns `is_hls: true` for HLS playlists)
 - **Muzofond** (search, popular — may return `403` from some datacenter IPs)
 - **Lyrics**: LRCLIB with Lyrics.ovh fallback
 - **Covers**: Deezer / iTunes enrichment with SVG fallback
-- **Core features**: parallel search, relevance ranking, deduplication, LRU caching with TTL
+- **Core features**: shared `httpx.AsyncClient` connection pool, per-provider circuit breaker, parallel search, relevance ranking, deduplication, LRU caching with TTL
 
 ## Project Structure
 
 - `main.py` — server entry point
-- `app.py` — FastAPI application and HTTP routes
+- `app.py` — FastAPI application, lifespan HTTP pool management, and HTTP routes
 - `config.py` — environment configuration
-- `providers.py` — JioSaavn, Audius, Muzofond, DriveMusic, Hitmos, Archive.org, CCMixter adapters
-- `music_service.py` — search/home/playlist/artist/lyrics orchestration and caching
+- `providers/` — modular adapters package (`common.py`, `jiosaavn.py`, `audius.py`, `muzofond.py`, `drivemusic.py`, `hitmos.py`, `archive.py`, `ccmixter.py`, `soundcloud.py`)
+- `music_service.py` — orchestration, circuit breaker, caching, and stream resolution (`is_hls`)
 - `music_utils.py` — LRU cache, relevance ranking, deduplication, cover art enrichment
 - `api_client.py` — synchronous `VibeSoundClient` wrapper used by the examples
 - `tests/test_api.py` — automated test suite

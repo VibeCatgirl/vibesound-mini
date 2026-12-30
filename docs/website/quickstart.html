@@ -34,7 +34,8 @@
         <pre><code>{
   "status": "ok",
   "public_url": "https://vibesound.duckdns.org/mini",
-  "music_sources": ["jiosaavn", "muzofond", "audius", "drivemusic", "hitmos", "archive", "ccmixter"],
+  "music_sources": ["jiosaavn", "muzofond", "audius", "drivemusic", "hitmos", "archive", "ccmixter", "soundcloud"],
+  "degraded_sources": [],
   "youtube_enabled": false
 }</code></pre>
 
@@ -52,7 +53,8 @@
   "audio_url": "https://example.com/song.mp3",
   "source": "direct",
   "ext": "mp3",
-  "mime_type": "audio/mp3"
+  "mime_type": "audio/mp3",
+  "is_hls": false
 }</code></pre>
         <p>
             Для скачивания используйте <code>/api/download</code>. Параметр

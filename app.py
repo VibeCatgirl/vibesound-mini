@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
@@ -10,6 +12,7 @@ from fastapi.responses import RedirectResponse
 
 from config import Settings, load_settings
 from music_service import (
+    PROVIDER_BREAKER,
     MusicServiceError,
     fetch_artist,
     fetch_home_feed,
@@ -18,7 +21,14 @@ from music_service import (
     resolve_audio,
     search_music,
 )
-from providers import SUPPORTED_SOURCES
+from providers import SUPPORTED_SOURCES, close_http_client
+
+
+@asynccontextmanager
+async def _lifespan(_application: FastAPI) -> AsyncIterator[None]:
+    """Manage shared HTTP client pool lifecycle."""
+    yield
+    await close_http_client()
 
 
 def _http_error(exc: MusicServiceError) -> HTTPException:
@@ -43,9 +53,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="VibeSound Mini API",
         description=(
             "Self-contained free, ad-free music search and streaming API "
-            "(JioSaavn, Muzofond, Audius, DriveMusic, Hitmos, Archive.org, CCMixter)."
+            "(JioSaavn, Muzofond, Audius, DriveMusic, Hitmos, Archive.org, CCMixter, SoundCloud)."
         ),
-        version="4.0.0",
+        version="4.1.0",
+        lifespan=_lifespan,
     )
     application.state.settings = cfg
 
@@ -61,7 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def root() -> dict[str, Any]:
         return {
             "name": "VibeSound Mini API",
-            "version": "4.0.0",
+            "version": "4.1.0",
             "public_url": cfg.public_base_url,
             "docs_url": "https://vibecatgirl.github.io/vibesound-mini/",
             "music_sources": list(SUPPORTED_SOURCES),
@@ -74,6 +85,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "status": "ok",
             "public_url": cfg.public_base_url,
             "music_sources": list(SUPPORTED_SOURCES),
+            "degraded_sources": PROVIDER_BREAKER.open_providers(),
             "youtube_enabled": False,
         }
 
@@ -86,7 +98,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             default=None,
             description=(
                 "Optional filter: jiosaavn, muzofond, audius, drivemusic, "
-                "hitmos, archive, ccmixter"
+                "hitmos, archive, ccmixter, soundcloud"
             ),
         ),
     ) -> dict[str, Any]:

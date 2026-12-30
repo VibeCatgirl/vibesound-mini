@@ -286,7 +286,7 @@
   <div class="layout">
     <aside>
       <div class="brand"><span class="brand-dot"></span>VibeSound Mini</div>
-      <div class="version">v4.0.0 · FastAPI · Free &amp; Open</div>
+      <div class="version">v4.1.0 · FastAPI · Free &amp; Open</div>
       <nav id="toc">
         <div class="nav-group">
           <div class="nav-title">Начало</div>
@@ -318,7 +318,7 @@
       <section id="overview">
         <h1>VibeSound Mini API</h1>
         <p class="lead">
-          Бесплатный самодостаточный FastAPI для поиска и стриминга музыки из 7 источников,
+          Бесплатный самодостаточный FastAPI для поиска и стриминга музыки из 8 источников,
           текстов песен и обложек. Без рекламы, без оплат и без базы данных.
         </p>
         <div class="public-url">
@@ -329,7 +329,7 @@
           <span class="badge ok">100% Free</span>
           <span class="badge ok">No Ads · No Payments</span>
           <span class="badge accent">YouTube disabled</span>
-          <span class="badge ok">7 music sources</span>
+          <span class="badge ok">8 music sources</span>
           <span class="badge">Zero DB</span>
           <span class="badge">MIT License</span>
         </div>
@@ -444,6 +444,7 @@ console.log(data.results);</code></pre>
             <tr><td><code>hitmos</code></td><td>Поиск, популярное (<code>data-musmeta</code> JSON)</td><td><span class="badge ok">200 OK</span></td></tr>
             <tr><td><code>archive</code></td><td>Поиск OST / визуальных новелл / аудиоколлекций Archive.org</td><td><span class="badge ok">200 OK</span></td></tr>
             <tr><td><code>ccmixter</code></td><td>Creative Commons JSON API</td><td><span class="badge ok">200 OK</span></td></tr>
+            <tr><td><code>soundcloud</code></td><td>Публичные не-DRM треки (через <code>yt-dlp</code>, флаг <code>is_hls</code> для <code>m3u8</code>)</td><td><span class="badge ok">200 OK</span></td></tr>
             <tr><td><code>muzofond</code></td><td>Поиск, популярное (HTML-парсинг)</td><td><span class="badge warn">403 на VPS</span></td></tr>
           </tbody>
         </table>
@@ -456,7 +457,7 @@ console.log(data.results);</code></pre>
         <h2>Эндпоинты</h2>
         <div class="endpoint">
           <div class="endpoint-head"><span class="method">GET</span><span class="path">/health</span></div>
-          <p>Статус сервиса, <code>public_url</code>, список <code>music_sources</code> и <code>youtube_enabled: false</code>.</p>
+          <p>Статус сервиса, <code>public_url</code>, список <code>music_sources</code>, <code>degraded_sources</code> (circuit breaker) и <code>youtube_enabled: false</code>.</p>
         </div>
         <div class="endpoint">
           <div class="endpoint-head"><span class="method">GET</span><span class="path">/api/search</span></div>
@@ -476,7 +477,7 @@ console.log(data.results);</code></pre>
         </div>
         <div class="endpoint">
           <div class="endpoint-head"><span class="method">GET</span><span class="path">/api/stream</span></div>
-          <p>Проверка и выдача прямой ссылки на аудиопоток (<code>url</code>). При <code>redirect=true</code> возвращает <code>302</code> редирект.</p>
+          <p>Проверка и выдача прямой ссылки на аудиопоток (<code>url</code>) с флагом <code>is_hls</code> (<code>true</code> для <code>.m3u8</code>). При <code>redirect=true</code> возвращает <code>302</code> редирект.</p>
         </div>
         <div class="endpoint">
           <div class="endpoint-head"><span class="method">GET</span><span class="path">/api/download</span></div>
@@ -492,6 +493,8 @@ console.log(data.results);</code></pre>
         <h2>Ранжирование, дедупликация, обложки и кэш</h2>
         <ul>
           <li><code>BoundedCache</code> — LRU-кэш в памяти с TTL для поиска (5 мин), плейлистов (10 мин), текстов (1 ч), обложек (1 ч) и главной (5 мин).</li>
+          <li><code>ProviderCircuitBreaker</code> — временно пропускает провайдер после серии ошибок (3 сбоя, cooldown 60 сек).</li>
+          <li>Общий пул <code>httpx.AsyncClient</code> — переиспользование соединений и TLS между запросами к провайдерам.</li>
           <li><code>calculate_relevance</code> + <code>rank_and_deduplicate</code> — ранжирование по релевантности и удаление дубликатов по <code>artist::title</code>.</li>
           <li><code>enrich_missing_covers</code> — параллельный запрос обложек в Deezer и iTunes с SVG fallback.</li>
         </ul>
@@ -541,8 +544,8 @@ docker run -d --name vibesound-mini --restart unless-stopped \
             <tr><td><code>main.py</code></td><td>Точка входа uvicorn.</td></tr>
             <tr><td><code>app.py</code></td><td>FastAPI-приложение и HTTP-маршруты.</td></tr>
             <tr><td><code>config.py</code></td><td>Конфигурация из <code>.env</code> / переменных окружения.</td></tr>
-            <tr><td><code>providers.py</code></td><td>Адаптеры JioSaavn, Audius, Muzofond, DriveMusic, Hitmos, Archive.org, CCMixter.</td></tr>
-            <tr><td><code>music_service.py</code></td><td>Оркестрация поиска, чартов, плейлистов, артистов и текстов.</td></tr>
+            <tr><td><code>providers/</code></td><td>Модульный пакет адаптеров: <code>common.py</code>, <code>jiosaavn.py</code>, <code>audius.py</code>, <code>muzofond.py</code>, <code>drivemusic.py</code>, <code>hitmos.py</code>, <code>archive.py</code>, <code>ccmixter.py</code>, <code>soundcloud.py</code>.</td></tr>
+            <tr><td><code>music_service.py</code></td><td>Оркестрация поиска, circuit breaker, чартов, плейлистов, артистов, текстов и <code>is_hls</code>.</td></tr>
             <tr><td><code>music_utils.py</code></td><td>LRU-кэш, ранжирование, дедупликация, обогащение обложек.</td></tr>
             <tr><td><code>tests/test_api.py</code></td><td>Автотесты pytest.</td></tr>
           </tbody>
@@ -565,7 +568,7 @@ ruff check .</code></pre>
       </section>
 
       <footer>
-        VibeSound Mini API v4.0.0 · <a href="https://vibesound.duckdns.org/mini">https://vibesound.duckdns.org/mini</a> · Автор: Эли Кэт
+        VibeSound Mini API v4.1.0 · <a href="https://vibesound.duckdns.org/mini">https://vibesound.duckdns.org/mini</a> · Автор: Эли Кэт
       </footer>
     </main>
   </div>
